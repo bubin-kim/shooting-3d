@@ -1,9 +1,9 @@
 // 한 판의 진행: 영점 연습 → 3, 2, 1 → 본게임 → 결과. 화면 글씨는 ui로 넘긴다.
-import { THREE, rand, pick, dispose } from './kit.js?v=5'
-import { GUNS, MAX_LIFE, worth, times, groupOf, zeroBonus, stars, drift } from './rules.js?v=5'
-import { Paper, Gift, GIFTS, Zombie, PEOPLE, fetchMen } from './actors.js?v=5'
-import { prepare } from './people.js?v=5'
-import { sfx } from './sound.js?v=5'
+import { THREE, rand, pick, dispose } from './kit.js?v=6'
+import { GUNS, MAX_LIFE, worth, times, groupOf, zeroBonus, stars, drift } from './rules.js?v=6'
+import { Paper, Gift, GIFTS, Zombie, PEOPLE, fetchMen } from './actors.js?v=6'
+import { prepare } from './people.js?v=6'
+import { sfx } from './sound.js?v=6'
 
 const plane = new THREE.Plane(new THREE.Vector3(0, 0, 1))
 export class Game {

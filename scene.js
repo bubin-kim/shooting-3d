@@ -1,7 +1,7 @@
 // 화면 그리기: 넓은 화면을 그리고, 그 위에 조준경 안쪽만 확대해서 한 번 더 그린다.
-import { THREE, canvas, clamp, lerp, rand, plane, box, cyl, put, group, std, dispose } from './kit.js?v=5'
-import { build, common, texture, painted } from './worlds.js?v=5'
-import { reloadBox } from './actors.js?v=5'
+import { THREE, canvas, clamp, lerp, rand, plane, box, cyl, put, group, std, dispose } from './kit.js?v=6'
+import { build, common, texture, painted } from './worlds.js?v=6'
+import { reloadBox } from './actors.js?v=6'
 
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
 const LENS = 430, CW = 1400, CH = 2700, UP = 700 // 조준경 그림 크기와 렌즈 위치
@@ -123,7 +123,7 @@ export class View {
   setWorld(name) { if (this.name === name) return this.job; this.name = name; return (this.job = this.load(name)) }
   async load(name) {
     let w; try { w = await build(name) } catch (e) { if (this.name === name) this.name = null; throw e } if (this.name !== name) { dispose(w.group); return null }
-    if (this.w) { this.s.remove(this.w.group); dispose(this.w.group); this.envRT?.dispose() }
+    if (this.w) { this.s.remove(this.w.group); dispose(this.w.group); this.w.map.dispose(); this.w.light.dispose(); this.envRT?.dispose() } // 큰 배경 사진은 그래픽 메모리에서 바로 비운다. 다시 오면 저절로 올라간다
     this.w = w; this.s.add(w.group); this.envRT = this.pm.fromEquirectangular(w.light); this.s.environment = this.envRT.texture; this.s.environmentIntensity = w.env; this.s.fog = w.fog ? new THREE.Fog(...w.fog) : null
     this.look = w.look || 1.6; this.zoom = (this.baseZoom || 2.7) * (w.zoom || 1); this.lens.material.uniforms.gain.value = w.gain || 1; this.fx.light = w.night ? 0.32 : 0.85
     this.cam.position.set(0, 1.6, 0); this.cam.lookAt(0, this.look, -10); this.cam.updateMatrixWorld(true); w.group.updateMatrixWorld(true); return w

@@ -1,7 +1,7 @@
 // 스테이지 배경. 카메라가 한자리에 고정돼 있어서 실제 장소의 360도 사진을 그대로 무대로 쓴다.
 // 카메라는 (0, 1.6, 0)에서 -z쪽을 본다. 사진: Poly Haven (CC0)
-import { THREE, canvas, std, basic, box, cyl, ball, plane, put, many, group, sign, rng, FONT } from './kit.js?v=5'
-import { tex, hdr } from './load.js?v=5'
+import { THREE, canvas, std, basic, box, cyl, ball, plane, put, many, group, sign, rng, FONT } from './kit.js?v=6'
+import { tex, hdr } from './load.js?v=6'
 
 const HALF = Math.PI / 2, LON = 54, UP = 60, DN = 52 // 사진을 잘라 둔 범위(도)
 const T = {} // 불러온 질감
@@ -97,7 +97,7 @@ const W = {
 export const fetchWorld = (n) => Promise.all([tex(`assets/pano/${n}.webp`), hdr(`assets/pano/${n}.hdr`), common(), ...(n === 'forest' ? [need('forest', { rep: 1 }), need('bark', { rep: 1 }), need('barkn', { rep: 1, data: true })] : [])])
 /** 배경을 만들어 돌려준다. fetchWorld가 끝난 뒤에만 부른다 */
 export async function build(name) {
-  const [map, light] = await fetchWorld(name), g = new THREE.Group(), o = { ...W[name], group: g, light }
+  const [map, light] = await fetchWorld(name), g = new THREE.Group(), o = { ...W[name], group: g, light, map }
   backdrop(g, map)
   // 땅: 눈에 보이지 않지만 그림자를 받고, 땅속에 있는 것을 가린다
   const low = put(g, plane(400, 400).rotateX(-HALF), basic('#000', { colorWrite: false }), 0, -0.012, -150, { cast: false, recv: false }); low.renderOrder = -9
