@@ -1,5 +1,5 @@
 // 스테이지 배경. 카메라는 (0, 1.6, 0)에서 -z쪽을 본다.
-import { THREE, canvas, grain, std, basic, box, cyl, ball, cap, plane, put, many, group, sign, rng, mergeGeometries, FONT, clamp } from './kit.js?v=1'
+import { THREE, canvas, grain, std, basic, box, cyl, ball, cap, plane, put, many, group, sign, rng, mergeGeometries, FONT, clamp } from './kit.js?v=2'
 
 const HALF = Math.PI / 2
 /** 하늘: 위에서 아래로 색 목록. 그림의 가운데 높이가 지평선 */

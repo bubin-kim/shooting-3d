@@ -1,7 +1,7 @@
 // 맞힐 수 있는 것들: 표적, 좀비, 선물, 장전 상자.
 // 모두 { obj, hits, update(dt), hit(맞은 정보) } 꼴이고, dead가 참이면 치운다.
-import { THREE, canvas, std, basic, box, cyl, ball, cap, plane, put, group, hitbox, sign, rand, pick, clamp, lerp, mergeGeometries, FONT } from './kit.js?v=1'
-import { inside, ring, RING, CHEST, HEAD, hurt, ZOMBIE_HP } from './rules.js?v=1'
+import { THREE, canvas, std, basic, box, cyl, ball, cap, plane, put, group, hitbox, sign, rand, pick, clamp, lerp, mergeGeometries, FONT } from './kit.js?v=2'
+import { inside, ring, RING, CHEST, HEAD, hurt, ZOMBIE_HP } from './rules.js?v=2'
 
 const keep = (x) => ((x.userData.keep = true), x)
 const HALF = Math.PI / 2

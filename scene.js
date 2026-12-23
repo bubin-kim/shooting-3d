@@ -1,7 +1,7 @@
 // 화면 그리기: 넓은 화면을 그리고, 그 위에 조준경 안쪽만 확대해서 한 번 더 그린다.
-import { THREE, canvas, basic, clamp, lerp, rand, plane, dispose } from './kit.js?v=1'
-import { build } from './worlds.js?v=1'
-import { reloadBox } from './actors.js?v=1'
+import { THREE, canvas, basic, clamp, lerp, rand, plane, dispose } from './kit.js?v=2'
+import { build } from './worlds.js?v=2'
+import { reloadBox } from './actors.js?v=2'
 
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
 const LENS = 430, CW = 1400, CH = 2700

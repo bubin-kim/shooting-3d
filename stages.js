@@ -1,8 +1,8 @@
 // 스테이지 목록. run(g)이 진행을 맡고, update(dt)를 돌려준다.
-import { rand, pick, clamp, THREE } from './kit.js?v=1'
-import { Paper, Plate, Gong, Clay, Fruit, Slider, Bottle, Disc, Card, Popup, Zombie, Slime, SUITS } from './actors.js?v=1'
-import { WINDOWS } from './worlds.js?v=1'
-import { worth } from './rules.js?v=1'
+import { rand, pick, clamp, THREE } from './kit.js?v=2'
+import { Paper, Plate, Gong, Clay, Fruit, Slider, Bottle, Disc, Card, Popup, Zombie, Slime, SUITS } from './actors.js?v=2'
+import { WINDOWS } from './worlds.js?v=2'
+import { worth } from './rules.js?v=2'
 
 const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [a[i], a[j]] = [a[j], a[i]] } return a }
 /** 일정 간격으로 부른다. gap은 함수도 된다 */

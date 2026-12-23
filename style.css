@@ -26,7 +26,7 @@ button:hover{background:rgba(44,52,74,.9)}button:active{transform:translateY(1px
 .modes{display:flex;gap:22px;border-bottom:1px solid var(--line)}
 .modes button{min-height:46px;padding:0 2px;border:0;border-radius:0;background:none;color:var(--dim);font-size:20px;border-bottom:3px solid transparent;margin-bottom:-1px}.modes button[aria-selected=true]{color:var(--ink);border-color:var(--red)}
 #list{flex:1;display:grid;grid-template-columns:repeat(3,1fr);gap:12px;grid-auto-rows:max-content;align-content:start;overflow-y:auto;padding:14px 20px calc(28px + var(--b)) 0;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.25) transparent}
-.card{display:block;padding:0;text-align:left;overflow:hidden;background:#11151e;border-radius:12px;line-height:1.3}
+.card{display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch;padding:0;text-align:left;overflow:hidden;background:#11151e;border-radius:12px;line-height:1.3}
 .card:hover{border-color:var(--ink);background:#1b2130}
 .card img{display:block;width:100%;height:auto;aspect-ratio:16/10;object-fit:cover;background:#1b2130}
 .card div{padding:9px 12px 11px}.card b{display:block;font-weight:400;font-size:18px}.card small{display:block;color:var(--dim);font-size:14px}

@@ -40,6 +40,6 @@
 | `sound.js` | 소리(모두 코드로 만듦) |
 | `main.js` | 조작, 첫 화면, 점수판 |
 
-빌드 과정이 없습니다. `npm start`로 띄워 보고 `npm test`로 규칙을 시험합니다. `main`에 올리면 GitHub Pages에 반영됩니다. 고친 뒤에는 파일 안의 `?v=1` 숫자를 모두 올려야 방문자에게 옛 파일이 남지 않습니다.
+빌드 과정이 없습니다. `npm start`로 띄워 보고 `npm test`로 규칙을 시험합니다. `main`에 올리면 GitHub Pages에 반영됩니다. 고친 뒤에는 파일 안의 `?v=2` 숫자를 모두 올려야 방문자에게 옛 파일이 남지 않습니다.
 
 참고: [pool-3d](https://github.com/xxoyeon-22/pool-3d), [omok-3d](https://github.com/xxoyeon-22/omok-3d)의 화면과 조작, 스크린·레이저 사격장의 종목 구성. 3D 라이브러리 [Three.js](https://threejs.org)는 MIT 라이선스입니다(`vendor/`).

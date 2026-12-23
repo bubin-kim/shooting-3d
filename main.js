@@ -1,11 +1,11 @@
 // 조작, 첫 화면, 점수판. 게임 자체는 game.js가 맡는다.
-import { View } from './scene.js?v=1'
-import { Game } from './game.js?v=1'
-import { Paper, Zombie } from './actors.js?v=1'
-import { STAGES } from './stages.js?v=1'
-import { GUNS, times } from './rules.js?v=1'
-import { wake, setSound, ambience } from './sound.js?v=1'
-import { clamp, THREE } from './kit.js?v=1'
+import { View } from './scene.js?v=2'
+import { Game } from './game.js?v=2'
+import { Paper, Zombie } from './actors.js?v=2'
+import { STAGES } from './stages.js?v=2'
+import { GUNS, times } from './rules.js?v=2'
+import { wake, setSound, ambience } from './sound.js?v=2'
+import { clamp, THREE } from './kit.js?v=2'
 
 const $ = (id) => document.getElementById(id), B = document.body
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem('zero:' + k)) ?? d } catch { return d } }
@@ -60,7 +60,7 @@ game = new Game(view, ui)
 function list() {
   for (const m of ['t', 'z']) $('tab-' + m).setAttribute('aria-selected', m === mode)
   $('list').setAttribute('aria-labelledby', 'tab-' + mode)
-  $('list').innerHTML = STAGES.filter((s) => s.mode === mode).map((s) => { const r = rec[s.id]; return `<button class="card" data-id="${s.id}"><img src="docs/${s.id}.jpg?v=1" alt="" width="320" height="200" loading="lazy"><div><b>${s.name}</b><small>${s.about}</small><span class="st">${[1, 2, 3].map((i) => STAR(r && i <= r.stars)).join('')}${r ? `<em>${r.score.toLocaleString()}</em>` : ''}</span></div></button>` }).join('')
+  $('list').innerHTML = STAGES.filter((s) => s.mode === mode).map((s) => { const r = rec[s.id]; return `<button class="card" data-id="${s.id}"><img src="docs/${s.id}.jpg?v=2" alt="" width="320" height="200" loading="lazy"><div><b>${s.name}</b><small>${s.about}</small><span class="st">${[1, 2, 3].map((i) => STAR(r && i <= r.stars)).join('')}${r ? `<em>${r.score.toLocaleString()}</em>` : ''}</span></div></button>` }).join('')
 }
 function home() {
   game.quit(); paused = false; cur = null; B.dataset.screen = 'home'; B.classList.remove('hold', 'dry'); $('over').hidden = $('paused').hidden = true; ambience(null); list()
