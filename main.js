@@ -1,17 +1,18 @@
 // 조작, 첫 화면, 점수판. 게임 자체는 game.js가 맡는다.
-import { View } from './scene.js?v=3'
-import { Game } from './game.js?v=3'
-import { Paper, Zombie } from './actors.js?v=3'
-import { STAGES } from './stages.js?v=3'
-import { GUNS, times } from './rules.js?v=3'
-import { wake, setSound, ambience } from './sound.js?v=3'
-import { clamp, THREE } from './kit.js?v=3'
+import { View } from './scene.js?v=4'
+import { Game } from './game.js?v=4'
+import { Paper, Zombie, PEOPLE } from './actors.js?v=4'
+import { STAGES } from './stages.js?v=4'
+import { GUNS, times } from './rules.js?v=4'
+import { prepare } from './people.js?v=4'
+import { onProgress } from './load.js?v=4'
+import { wake, setSound, ambience } from './sound.js?v=4'
+import { clamp, THREE } from './kit.js?v=4'
 
 const $ = (id) => document.getElementById(id), B = document.body
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem('zero:' + k)) ?? d } catch { return d } }
 const save = (k, v) => { try { localStorage.setItem('zero:' + k, JSON.stringify(v)) } catch {} }
-const STAR = (on) => `<svg viewBox="0 0 24 24" class="${on ? 'on' : ''}" aria-hidden="true"><path d="M12 1.800l3.100 6.700 7.300.9-5.400 5 1.400 7.200L12 18l-6.400 3.600L7 14.400l-5.400-5 7.300-.9z"/></svg>`
-const HEART = (on) => `<svg viewBox="0 0 24 24" class="${on ? '' : 'off'}" aria-hidden="true"><path d="M12 21C3 14.500 1.500 10.500 1.500 7.700 1.500 4.500 4 2.500 6.700 2.500c2.200 0 4.200 1.200 5.300 3.300 1.100-2.100 3.100-3.300 5.300-3.300 2.700 0 5.200 2 5.200 5.200 0 2.800-1.500 6.800-10.500 13.300z"/></svg>`
+const BARS = (n) => [1, 2, 3].map((i) => `<i class="${i <= n ? 'on' : ''}"></i>`).join('')
 const again = (el) => { el.classList.remove('go2'); void el.offsetWidth; el.classList.add('go2') }
 
 let gun = load('gun', 'rifle'), mode = load('mode', 't'), sound = load('sound', true), rec = load('rec', {}), cur = null, paused = false
@@ -19,33 +20,37 @@ if (!GUNS[gun]) gun = 'rifle'
 
 // ---------- 점수판 ----------
 const ui = {
-  zero(g) { $('zero').hidden = false; $('zT').textContent = '영점 연습 3발'; $('zP').textContent = `표적 가운데를 세 번 쏘면 총의 영점이 맞춰져요. ${g.st.tip}`; for (const i of $('dots').children) i.className = ''; $('dots').hidden = $('skip').hidden = false; g.ammo = 3; $('life').innerHTML = ''; $('combo').hidden = $('wind').hidden = $('bossbar').hidden = true; $('score').textContent = g.st.name; $('info').textContent = '영점 연습'; $('info').className = ''; $('shells').innerHTML = ''; $('acount').textContent = ''; B.classList.remove('dry') },
+  loading(st) { $('load').hidden = false; $('loadx').hidden = true; $('load').querySelector('p').textContent = `${st.name} 준비 중`; $('load').querySelector('b').style.width = '4%'; $('name').textContent = st.name; $('zero').hidden = true },
+  failed() { $('load').querySelector('p').textContent = '화면을 받지 못했어요. 인터넷 연결을 확인하고 다시 골라 주세요.'; $('loadx').hidden = false },
+  zero(g) {
+    $('load').hidden = true; aim.x = view.W / 2; aim.y = view.H * 0.5; $('zero').hidden = false; $('zT').textContent = '영점 확인 3발'; $('zP').textContent = `빨간 점을 표적 가운데에 맞추고 세 발을 쏘세요. 총알은 빨간 점에 그대로 맞아요. ${g.st.tip}`; for (const i of $('dots').children) i.className = ''; $('dots').hidden = $('skip').hidden = false; g.ammo = 3
+    for (const k of ['life', 'combo', 'wind', 'bossbar', 'ammo', 'score', 'mid']) $(k).hidden = true; B.classList.remove('dry')
+  },
   shot(n) { [...$('dots').children].forEach((e, i) => (e.className = i < n ? 'on' : '')) },
-  zeroed(r, bonus) { $('zT').textContent = '영점 조정 완료'; $('zP').textContent = `세 발이 ${Math.max(1, Math.round(r.spread * 200))}cm 안에 모였어요. ${bonus ? `보너스 +${bonus}점` : '모일수록 보너스가 커져요.'}`; $('dots').hidden = $('skip').hidden = true },
-  count(g) { $('zero').hidden = true; g.view.scope = true; ui.hud(g) },
+  zeroed(r, bonus) { $('zT').textContent = '영점 확인 완료'; $('zP').textContent = `세 발이 ${Math.max(1, Math.round(r.spread * 200))}cm 안에 모였어요. ${bonus ? `보너스 ${bonus}점` : '모일수록 보너스가 커져요.'}`; $('dots').hidden = $('skip').hidden = true },
+  count(g) { $('zero').hidden = true; $('ammo').hidden = $('score').hidden = $('mid').hidden = false; g.view.scope = true; ui.hud(g) },
   big(t) { ui.shout(String(t), '') },
   shout(a, b) { $('shout').children[0].textContent = a; $('shout').children[1].textContent = b; again($('shout')) },
   hud(g) {
-    $('score').textContent = g.score.toLocaleString(); const i = $('info'), t = Math.ceil(g.time)
-    i.textContent = g.st.time ? `${t}초` : g.boss ? '거인' : g.st.endless ? `${g.kills}마리` : g.st.mode === 'z' ? `남은 좀비 ${g.left ?? ''}` : `남은 접시 ${g.left ?? g.st.total}`; i.className = g.st.time && t <= 10 ? 'hurry' : ''
-    if (g.st.mode === 'z') { const n = Math.max(3, g.lives); $('life').innerHTML = Array.from({ length: n }, (_, k) => HEART(k < g.lives)).join('') }
-    const m = g.G.mag, n = Math.max(m, g.ammo); $('shells').innerHTML = Array.from({ length: n }, (_, k) => `<i class="${k < g.ammo ? '' : 'off'}"></i>`).join('')
-    B.classList.toggle('dry', g.ammo <= 0); $('acount').textContent = g.busy > 0 ? '장전 중' : g.ammo <= 0 ? '장전 상자를 쏘세요' : `${g.ammo}발`
-    $('combo').hidden = g.combo < 2; if (g.combo > 1) $('combo').innerHTML = `${g.combo} 연속<small>점수 ×${times(g.combo).toFixed(1)}</small>`
+    $('score').textContent = g.score.toLocaleString(); const t = Math.ceil(g.time), st = g.st; $('mid').className = st.time && t <= 10 ? 'hurry' : ''
+    ;[$('info').textContent, $('unit').textContent] = st.time ? [t, '초'] : st.boss ? ['', ''] : st.endless ? [g.kills, '처치'] : st.mode === 'z' ? [g.left ?? '', '남은 좀비'] : [g.left ?? st.total, '남은 접시']
+    if (st.mode === 'z') { const n = Math.max(3, g.lives); $('life').hidden = false; $('life').innerHTML = Array.from({ length: n }, (_, k) => `<i class="${k < g.lives ? 'on' : ''}"></i>`).join(''); $('life').setAttribute('aria-label', `생명 ${g.lives}`) }
+    B.classList.toggle('dry', g.ammo <= 0); $('acount').textContent = g.ammo; $('amax').textContent = '/ ' + g.G.mag; $('atext').textContent = g.busy > 0 ? '장전 중' : g.ammo <= g.G.mag * 0.34 ? '탄통을 쏴서 장전' : ''
+    $('combo').hidden = g.combo < 2; if (g.combo > 1) $('combo').textContent = `${g.combo}연속  ×${times(g.combo).toFixed(1)}`
   },
   left(g) { if (g.st.mode === 'z' && !g.boss && !g.st.endless && g.left !== ui.l) { ui.l = g.left; ui.hud(g) } if (g.boss) { $('bossbar').hidden = false; $('bossbar').firstChild.style.width = Math.max(0, g.boss.hp / g.boss.max * 100) + '%' } },
-  empty() { $('acount').textContent = '장전 상자를 쏘세요' }, reloading() { $('acount').textContent = '장전 중' },
-  kick(k) { rec1 += k; }, mark() { const m = $('mark'); m.style.left = view.p.x + 'px'; m.style.top = view.p.y + 'px'; again(m) },
-  float(x, y, t, c) { const s = document.createElement('span'); s.textContent = t; s.className = c; s.style.left = clamp(x, 60, view.W - 60) + 'px'; s.style.top = clamp(y, 120, view.H - 60) + 'px'; $('fly').append(s); setTimeout(() => s.remove(), 950) },
-  wind(w) { const e = $('wind'); e.hidden = false; e.textContent = w ? `바람 ${w > 0 ? '▶'.repeat(Math.ceil(w / 1.6)) : '◀'.repeat(Math.ceil(-w / 1.6))} ${Math.abs(w)}m/s` : '바람 없음' },
+  empty() { $('atext').textContent = '탄통을 쏴서 장전' }, reloading() { $('atext').textContent = '장전 중' },
+  kick(k) { rec1 += k }, mark() { const m = $('mark'); m.style.left = view.p.x + 'px'; m.style.top = view.p.y + 'px'; again(m) },
+  float(x, y, t, c) { const s = document.createElement('span'); s.textContent = t; s.className = c; s.style.left = clamp(x, 60, view.W - 60) + 'px'; s.style.top = clamp(y, 110, view.H - 50) + 'px'; $('fly').append(s); setTimeout(() => s.remove(), 900) },
+  wind(w) { const e = $('wind'), n = Math.min(3, Math.ceil(Math.abs(w) / 1.6)); e.hidden = false; e.innerHTML = w ? `<svg viewBox="0 0 64 14" style="transform:scaleX(${w > 0 ? 1 : -1})" aria-hidden="true"><path d="M2 7h${20 + n * 13}m-7-5 7 5-7 5"/></svg><span>${w > 0 ? '오른쪽' : '왼쪽'}으로 ${Math.abs(w)}m/s</span>` : '<span>바람 없음</span>' },
   hurt() { again($('red')); navigator.vibrate?.(80) }, gift() {},
   over(r) {
     const st = cur, old = rec[st.id] || { score: 0, stars: 0 }, fresh = r.score > old.score && r.score > 0; rec[st.id] = { score: Math.max(old.score, r.score), stars: Math.max(old.stars, r.stars) }; save('rec', rec)
-    $('oN').textContent = st.name; $('oT').textContent = r.clear ? (st.mode === 'z' ? '살아남았어요' : ['다음엔 더 잘할 거예요', '좋아요', '훌륭해요', '명사수!'][r.stars]) : st.endless ? `${r.kills}마리를 막았어요` : '좀비에게 당했어요'
-    $('stars').innerHTML = [1, 2, 3].map((i) => STAR(i <= r.stars)).join(''); $('stars').setAttribute('aria-label', `별 ${r.stars}개`); $('oS').textContent = r.score.toLocaleString()
-    const need = st.par?.find((p) => p > r.score); $('oB').textContent = fresh ? '새 기록이에요' : st.mode === 'z' && !st.endless ? (r.clear && r.stars < 3 ? (r.acc < 0.6 ? '명중률 60%를 넘기면 별이 늘어요' : '절반을 머리로 잡으면 별이 늘어요') : '') : need ? `별 하나 더까지 ${(need - r.score).toLocaleString()}점` : ''
+    $('oN').textContent = st.name; $('oT').textContent = r.clear ? (st.mode === 'z' ? '생존 성공' : ['기록 미달', '합격', '우수', '특등 사수'][r.stars]) : st.endless ? `${r.kills}마리 처치` : '생존 실패'
+    $('stars').innerHTML = BARS(r.stars); $('stars').setAttribute('aria-label', `3단계 중 ${r.stars}단계`); $('oS').textContent = r.score.toLocaleString()
+    const need = st.par?.find((p) => p > r.score); $('oB').textContent = fresh ? '새 기록' : st.mode === 'z' && !st.endless ? (r.clear && r.stars < 3 ? (r.acc < 0.6 ? '명중률 60%를 넘기면 등급이 올라요' : '절반을 머리로 잡으면 등급이 올라요') : '') : need ? `다음 등급까지 ${(need - r.score).toLocaleString()}점` : ''
     $('oD').innerHTML = [['명중률', Math.round(r.acc * 100) + '%'], ['최고 연속', r.best], st.mode === 'z' ? ['헤드샷', r.heads] : ['영점 보너스', r.bonus]].map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')
-    const same = STAGES.filter((s) => s.mode === st.mode); $('nextst').hidden = same.indexOf(st) === same.length - 1; $('over').hidden = false; B.classList.add('hold')
+    const same = STAGES.filter((s) => s.mode === st.mode); $('nextst').hidden = !r.clear || same.indexOf(st) === same.length - 1; $('retry2').classList.toggle('go', $('nextst').hidden); $('over').hidden = false; B.classList.add('hold')
     // 연달아 쏘다가 단추를 잘못 누르지 않게 잠깐 막아 둔다
     const b = $('over').querySelector('.btns'); b.inert = true; setTimeout(() => { b.inert = false; if (!$('over').hidden) ($('nextst').hidden ? $('retry2') : $('nextst')).focus({ preventScroll: true }) }, 700)
   },
@@ -53,21 +58,23 @@ const ui = {
 
 // ---------- 시작 ----------
 let view, game, demo, rec1 = 0
-try { await Promise.race([Promise.all([document.fonts.load('60px Jua', '장전영점사격'), document.fonts.load('60px "Black Han Sans"', '영점')]), new Promise((r) => setTimeout(r, 2500))]) } catch {}
-try { view = new View($('stage')) } catch (e) { $('fail').hidden = false; throw e }
+try { await Promise.race([Promise.all([...[400, 600, 700].map((w) => document.fonts.load(w + ' 60px "IBM Plex Sans KR"', '장전사격화기엄금'))]), new Promise((r) => setTimeout(r, 2500))]) } catch {}
+try { view = await View.open($('stage')) } catch (e) { $('fail').hidden = false; throw e }
 game = new Game(view, ui)
 
+onProgress.f = (k) => { $('load').querySelector('b').style.width = Math.max(4, k * 100) + '%' }
 function list() {
   for (const m of ['t', 'z']) $('tab-' + m).setAttribute('aria-selected', m === mode)
   $('list').setAttribute('aria-labelledby', 'tab-' + mode)
-  $('list').innerHTML = STAGES.filter((s) => s.mode === mode).map((s) => { const r = rec[s.id]; return `<button class="card" data-id="${s.id}"><img src="docs/${s.id}.jpg?v=3" alt="" width="320" height="200" loading="lazy"><div><b>${s.name}</b><small>${s.about}</small><span class="st">${[1, 2, 3].map((i) => STAR(r && i <= r.stars)).join('')}${r ? `<em>${r.score.toLocaleString()}</em>` : ''}</span></div></button>` }).join('')
+  $('list').innerHTML = STAGES.filter((s) => s.mode === mode).map((s) => { const r = rec[s.id]; return `<button class="card" data-id="${s.id}"><img src="docs/${s.id}.jpg?v=4" alt="" loading="lazy">${r ? `<span><em class="bars">${BARS(r.stars)}</em>${r.score.toLocaleString()}</span>` : ''}<div><b>${s.name}</b><small>${s.about}</small></div></button>` }).join('')
 }
-function home() {
-  game.quit(); paused = false; cur = null; B.dataset.screen = 'home'; B.classList.remove('hold', 'dry'); $('over').hidden = $('paused').hidden = true; ambience(null); list()
-  view.setWorld(mode === 't' ? 'range' : 'grave'); view.setGun(gun, GUNS[gun]); view.scope = true
-  const wide = view.W > view.H; game.add(mode === 't' ? new Paper(game, wide ? 4.9 : 1.6, wide ? -11 : -8.5, { stay: true, y: wide ? 0.6 : 2.4 }) : new Zombie(game, 'walk', wide ? 4.6 : 1.7, wide ? -10 : -9)); demo = game.ents[0]
+/** 첫 화면 뒤에서는 표적(또는 비틀거리는 좀비)을 천천히 훑는다 */
+async function home() {
+  const key = (game.key = {}); game.quit(); paused = false; cur = null; demo = null; B.dataset.screen = 'home'; B.classList.remove('hold', 'dry'); $('over').hidden = $('paused').hidden = $('load').hidden = true; ambience(null); list()
+  await Promise.all([view.setWorld(mode === 't' ? 'range' : 'market'), mode === 'z' ? prepare(PEOPLE) : null]); if (game.key !== key) return
+  view.setGun(gun, GUNS[gun]); view.scope = true; const wide = view.W > view.H * 1.15; demo = game.add(mode === 't' ? new Paper(game, wide ? 4.6 : 1.4, wide ? -10.5 : -8.5, { stay: true, y: wide ? 0 : 2.1 }) : new Zombie(game, 'walk', wide ? 4.1 : 1.3, wide ? -8.6 : -7, { who: 'm14' })); B.classList.add('ready')
 }
-function start(st) { cur = st; paused = false; ui.l = null; B.dataset.screen = 'game'; B.classList.remove('hold'); $('over').hidden = $('paused').hidden = true; rec1 = 0; aim.x = view.W / 2; aim.y = view.H * 0.5; game.start(st, gun); ambience(st.mode === 'z' ? 'night' : st.env === 'laser' || st.env === 'indoor' ? null : 'day'); document.activeElement?.blur() }
+function start(st) { cur = st; paused = false; ui.l = null; B.dataset.screen = 'game'; B.classList.remove('hold'); $('over').hidden = $('paused').hidden = true; rec1 = 0; game.start(st, gun).catch(() => {}); ambience(st.mode === 'z' ? 'night' : st.env === 'laser' || st.env === 'indoor' ? null : 'day'); document.activeElement?.blur() }
 function pause(v) { if (B.dataset.screen !== 'game' || !$('over').hidden) return; paused = v; $('paused').hidden = !v; B.classList.toggle('hold', v); if (v) $('resume').focus({ preventScroll: true }) }
 
 document.querySelector(`input[value=${gun}]`).checked = true
@@ -76,7 +83,7 @@ for (const m of ['t', 'z']) $('tab-' + m).onclick = () => { mode = m; save('mode
 $('list').onclick = (e) => { const c = e.target.closest('.card'); if (c) { wake(); start(STAGES.find((s) => s.id === c.dataset.id)) } }
 $('skip').onclick = () => game.skip()
 $('pause').onclick = () => pause(true); $('resume').onclick = () => pause(false)
-$('retry1').onclick = $('retry2').onclick = () => start(cur); $('exit1').onclick = $('exit2').onclick = home
+$('retry1').onclick = $('retry2').onclick = () => start(cur); $('exit1').onclick = $('exit2').onclick = $('loadx').onclick = home
 $('nextst').onclick = () => { const s = STAGES.filter((s) => s.mode === cur.mode); start(s[s.indexOf(cur) + 1]) }
 const mute = () => { $('sound').classList.toggle('mute', !sound); $('sound').setAttribute('aria-label', sound ? '소리 끄기' : '소리 켜기'); setSound(sound) }
 $('sound').onclick = () => { sound = !sound; save('sound', sound); mute() }; mute()
@@ -114,16 +121,15 @@ function settle() { const t = performance.now() / 1000, s = game.G.sway * (match
 
 function step(dt) {
   if (B.dataset.screen === 'home') {
-    // 예시 표적(또는 제자리에서 비틀거리는 좀비)을 천천히 훑는다
-    const t = view.t, c = view.screen(new THREE.Vector3(0, mode === 't' ? 1.15 : 1.4, 0).add(demo.obj.position)); view.p.x = c.x + Math.sin(t * 0.5) * view.R * 0.1; view.p.y = c.y + Math.sin(t * 0.8) * view.R * 0.08
+    if (!demo) return; const t = view.t, c = view.screen(new THREE.Vector3(0, mode === 't' ? 1.3 : 1.45, 0).add(demo.obj.position)); view.p.x = c.x + Math.sin(t * 0.5) * view.R * 0.07; view.p.y = c.y + Math.sin(t * 0.8) * view.R * 0.05
     if (mode === 'z') { demo.hold = true; demo.update(dt, t) } view.update(dt); return
   }
-  if (paused) return
+  if (paused || game.state === 'load') return
   const v = (keys.size ? 420 : 0) * dt; if (v) { aim.x += (keys.has('ArrowRight') - keys.has('ArrowLeft')) * v; aim.y += (keys.has('ArrowDown') - keys.has('ArrowUp')) * v; fix() }
   rec1 *= Math.exp(-dt * 11); settle(); game.update(dt); ui.left(game)
 }
 let last = performance.now(), auto = true
-view.r.setAnimationLoop((now) => { const dt = Math.min(0.05, (now - last) / 1000); last = now; if (!auto) return; step(dt); view.render(); view.pace(dt * 1000) })
-home(); B.classList.add('ready')
+view.r.setAnimationLoop((now) => { const dt = Math.min(0.05, (now - last) / 1000); last = now; if (!auto || !view.w) return; step(dt); view.render(); view.pace(dt * 1000) })
+await home()
 // 시험용: test/play.py가 화면 없이 빠르게 돌려 볼 때 쓴다
 window.zero = { game, view, aim, step, start, home, STAGES, THREE, set auto(v) { auto = v }, set gun(v) { gun = v } }

@@ -4,67 +4,55 @@
 <meta charset="utf-8">
 <title>영점사격 3D</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="description" content="링크만 열면 바로 하는 3D 스크린 사격. 권총과 소총, 표적 9판과 좀비 7판.">
+<meta name="description" content="링크만 열면 바로 하는 실사풍 3D 스크린 사격. 권총과 소총, 표적 9판과 좀비 7판.">
 <meta property="og:title" content="영점사격 3D">
-<meta property="og:description" content="조준하고, 숨 고르고, 탕. 표적 9판, 좀비 7판을 브라우저에서 바로.">
+<meta property="og:description" content="실제 장소를 배경으로 한 스크린 사격. 표적 9판, 좀비 7판을 브라우저에서 바로.">
 <meta property="og:type" content="website">
 <meta property="og:image" content="https://bubin-kim.github.io/shooting-3d/docs/preview.jpg">
-<meta name="theme-color" content="#0a0c11">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='15' fill='%230a0c11'/><circle cx='16' cy='16' r='12' fill='none' stroke='%232f62ff' stroke-width='2'/><path d='M16 6v7M16 19v7M6 16h7M19 16h7' stroke='%23ff2a22' stroke-width='2'/><circle cx='16' cy='16' r='1.600' fill='%23ff2a22'/></svg>">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Jua&display=swap">
-<link rel="stylesheet" href="style.css?v=3">
+<meta name="theme-color" content="#0b0c0d">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='14' fill='%230b0c0d' stroke='%23555' stroke-width='2'/><path d='M16 3v9M16 20v9M3 16h9M20 16h9' stroke='%23ddd' stroke-width='1.500'/><circle cx='16' cy='16' r='2' fill='%23ff3a28'/></svg>">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="style.css?v=4">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
 </head>
 <body data-screen="home">
 <div id="stage"></div>
 
 <main id="home">
-  <header>
-    <h1>영점사격</h1>
-    <p>조준하고, 숨 고르고, 탕.</p>
-  </header>
-  <div class="opts">
-    <div class="guns" id="guns" role="radiogroup" aria-label="총 고르기">
-      <label><input type="radio" name="gun" value="pistol"><span><svg viewBox="0 0 120 70" aria-hidden="true"><path d="M8 12h96l6 5v14H62l-3 6c-1 3-4 4-7 4H40l-7 25H11l8-30-6-5H8z"/><path d="M44 32h13l-3 6h-12z" class="cut"/></svg><b>권총</b><small>빠르게, 12발</small></span></label>
-      <label><input type="radio" name="gun" value="rifle"><span><svg viewBox="0 0 200 70" aria-hidden="true"><path d="M2 28l40-3 8 3h52v-3h58v3h38v5h-38v7h-52l-4 20H88l3-19H76l-8 18H54l5-18-15-3L4 52z"/><path d="M60 10h62l5 4v6l-5 4H60l-5-4v-6z"/><path d="M72 22h7v7h-7zM104 22h7v7h-7z"/></svg><b>소총</b><small>크게 보고, 8발</small></span></label>
-    </div>
-    <div class="modes" role="tablist" aria-label="모드">
-      <button role="tab" id="tab-t" aria-controls="list">표적 모드</button>
-      <button role="tab" id="tab-z" aria-controls="list">좀비 모드</button>
-    </div>
+  <h1>영점사격</h1>
+  <div id="guns" role="radiogroup" aria-label="총 고르기">
+    <label><input type="radio" name="gun" value="rifle"><span><b>소총</b><small>8발, 2.7배 확대</small></span></label>
+    <label><input type="radio" name="gun" value="pistol"><span><b>권총</b><small>12발, 빠른 연사</small></span></label>
+  </div>
+  <div class="modes" role="tablist" aria-label="모드">
+    <button role="tab" id="tab-t" aria-controls="list">표적</button>
+    <button role="tab" id="tab-z" aria-controls="list">좀비</button>
   </div>
   <div id="list" role="tabpanel"></div>
 </main>
 
 <section id="game">
-  <div id="bar">
-    <button class="ic" id="pause" aria-label="잠깐 멈추기"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
-    <div id="mid"><b id="score">0</b><span id="info"></span></div>
-    <button class="ic" id="sound"><svg viewBox="0 0 24 24"><path d="M4 9.500v5h3.500l4.500 4v-13l-4.500 4z"/><path class="w" d="M15.500 9a4 4 0 010 6M18 6.500a8 8 0 010 11"/><path class="x" d="M16 9.500l5 5m0-5l-5 5"/></svg></button>
-  </div>
-  <div id="life" aria-label="생명"></div>
+  <div id="left"><button class="ic" id="pause" aria-label="잠깐 멈추기"><svg viewBox="0 0 24 24"><path d="M9 6v12M15 6v12"/></svg></button><button class="ic" id="sound"><svg viewBox="0 0 24 24"><path d="M4 9.500v5h3.500l4.500 4v-13l-4.500 4z"/><path class="w" d="M15.500 9a4 4 0 010 6M18 6.500a8 8 0 010 11"/><path class="x" d="M16 9.500l5 5m0-5l-5 5"/></svg></button><span id="name"></span></div>
+  <div id="mid"><b id="info"></b><small id="unit"></small></div>
+  <div id="right"><b id="score">0</b><span id="combo" hidden></span><div id="life" role="img" hidden></div></div>
   <div id="bossbar" hidden><i></i></div>
   <div id="wind" hidden></div>
-  <div id="combo" hidden></div>
-  <div id="ammo"><div id="shells"></div><span id="acount"></span></div>
-  <button id="trigger" aria-label="쏘기"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/></svg></button>
-  <div id="zero" hidden>
-    <h2 id="zT"></h2><p id="zP"></p>
-    <div id="dots"><i></i><i></i><i></i></div>
-    <button id="skip">연습 건너뛰기</button>
-  </div>
+  <div id="ammo"><b id="acount"></b><small id="amax"></small><span id="atext"></span></div>
+  <button id="trigger" aria-label="쏘기"><i></i></button>
+  <div id="zero" hidden><h2 id="zT"></h2><p id="zP"></p><div id="dots"><i></i><i></i><i></i></div><button id="skip">건너뛰기</button></div>
   <div id="fly" aria-hidden="true"></div><div id="mark" aria-hidden="true"></div>
   <div id="shout" aria-live="polite"><b></b><small></small></div>
   <div id="red" aria-hidden="true"></div>
 </section>
 
-<section class="sheet" id="paused" role="dialog" aria-labelledby="pT" hidden><h2 id="pT">잠깐 멈춤</h2><button class="go" id="resume">계속하기</button><button id="retry1">처음부터 다시</button><button id="exit1">스테이지 고르기</button></section>
+<section id="load" role="status" hidden><p></p><i><b></b></i><button id="loadx" hidden>처음으로</button></section>
+<section class="sheet" id="paused" role="dialog" aria-labelledby="pT" hidden><h2 id="pT">일시 정지</h2><div class="btns"><button class="go" id="resume">계속하기</button><button id="retry1">처음부터 다시</button><button id="exit1">스테이지 고르기</button></div></section>
 <section class="sheet" id="over" role="dialog" aria-labelledby="oT" hidden>
-  <p id="oN"></p><h2 id="oT"></h2><div id="stars"></div><b id="oS"></b><p id="oB"></p><dl id="oD"></dl>
-  <div class="btns"><button class="go" id="nextst">다음 스테이지</button><button id="retry2">한 판 더</button><button id="exit2">스테이지 고르기</button></div>
+  <p id="oN"></p><h2 id="oT"></h2><b id="oS"></b><div id="stars" role="img"></div><p id="oB"></p><dl id="oD"></dl>
+  <div class="btns"><button class="go" id="nextst">다음 스테이지</button><button id="retry2">다시 하기</button><button id="exit2">스테이지 고르기</button></div>
 </section>
 <noscript>자바스크립트를 켜야 할 수 있어요.</noscript>
 <p id="fail" hidden>이 기기에서는 3D 화면을 열 수 없어요. 크롬이나 사파리 최신 버전으로 다시 열어 주세요.</p>
-<script type="module" src="main.js?v=3"></script>
+<script type="module" src="main.js?v=4"></script>
 </body>
 </html>

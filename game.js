@@ -1,8 +1,9 @@
 // 한 판의 진행: 영점 연습 → 3, 2, 1 → 본게임 → 결과. 화면 글씨는 ui로 넘긴다.
-import { THREE, rand, pick, dispose } from './kit.js?v=3'
-import { GUNS, MAX_LIFE, worth, times, groupOf, zeroBonus, stars, drift } from './rules.js?v=3'
-import { Paper, Gift, GIFTS, Zombie } from './actors.js?v=3'
-import { sfx } from './sound.js?v=3'
+import { THREE, rand, pick, dispose } from './kit.js?v=4'
+import { GUNS, MAX_LIFE, worth, times, groupOf, zeroBonus, stars, drift } from './rules.js?v=4'
+import { Paper, Gift, GIFTS, Zombie, PEOPLE, fetchMen } from './actors.js?v=4'
+import { prepare } from './people.js?v=4'
+import { sfx } from './sound.js?v=4'
 
 const plane = new THREE.Plane(new THREE.Vector3(0, 0, 1))
 export class Game {
@@ -14,20 +15,18 @@ export class Game {
   add(e) { this.ents.push(e); this.view.s.add(e.obj); e.obj.updateMatrixWorld(true); return e }
   after(t, f) { this.jobs.push([t, f]) }
 
-  start(st, gun) {
-    this.clear(); this.st = st; this.gun = gun; const w = this.view.setWorld(st.env); this.view.setGun(gun, this.G); this.view.scope = true
+  async start(st, gun) {
+    const key = (this.key = {}); this.quit(); this.st = st; this.gun = gun; this.state = 'load'; this.ui.loading(st)
+    try { await Promise.all([this.view.setWorld(st.env), st.mode === 'z' ? prepare(PEOPLE) : null, st.id === 't7' ? fetchMen() : null]) } catch (e) { if (this.key === key) this.ui.failed(); throw e }
+    if (this.key !== key) return
+    const w = this.view.w; this.view.setGun(gun, this.G); this.view.scope = true
     Object.assign(this, { score: 0, combo: 0, best: 0, shots: 0, hits: 0, kills: 0, heads: 0, lives: st.mode === 'z' ? 3 : 0, time: st.time || 0, clock: 0, ammo: this.G.mag, next: 0, busy: 0, now: 0, jobs: [], slow: 0, wind: 0, range: 0, left: null, total: 0, boss: null, bonus: 0, giftT: rand(7, 10), step: null })
-    this.view.box.visible = false; this.state = 'zero'; this.zero = []
-    const a = pick([-1, 1]) * rand(0.13, 0.2), b = pick([-1, 1]) * rand(0.1, 0.17), d = -w.zeroZ; this.off = { x: a / d, y: b / d }
-    this.paper = this.add(new Paper(this, 0, w.zeroZ, { stay: true, y: (w.zeroY ?? 1.25) - 1.25, onHit: () => {} })); this.ui.zero(this)
+    this.state = 'zero'; this.zero = []; this.paper = this.add(new Paper(this, 0, w.zeroZ, { stay: true, y: (w.zeroY ?? 1.3) - 1.3, onHit: () => {} })); this.ui.zero(this)
   }
-  /** 연습 세 발이 끝나면 조준경을 맞춘다 */
-  zeroed() {
-    const g = groupOf(this.zero); this.bonus = zeroBonus(g.spread); this.state = 'adjust'; this.off0 = { ...this.off }; this.adj = 0; this.ui.zeroed(g, this.bonus)
-    this.after(2.6, () => this.count())
-  }
+  /** 연습 세 발: 총알은 언제나 빨간 점이 가리키는 곳에 맞고, 얼마나 모였는지만 본다 */
+  zeroed() { const g = groupOf(this.zero); this.bonus = zeroBonus(g.spread); this.state = 'adjust'; this.ui.zeroed(g, this.bonus); this.after(2.2, () => this.count()) }
   skip() { if (this.state !== 'zero') return; this.bonus = 0; this.count() }
-  count() { this.off = { x: 0, y: 0 }; this.jobs = []; this.clear(); this.state = 'count'; this.view.box.visible = true; this.ammo = this.G.mag; this.ui.count(this); [3, 2, 1].forEach((n, i) => this.after(i * 0.75, () => { this.sfx('tick'); this.ui.big(n) })); this.after(2.25, () => { this.sfx('tick'); sfx.tick(1); this.ui.big('시작!'); this.state = 'play'; this.score = this.bonus; this.step = this.st.run(this); this.ui.hud(this) }) }
+  count() { this.jobs = []; this.clear(); this.state = 'count'; this.view.box.visible = true; this.ammo = this.G.mag; this.ui.count(this); [3, 2, 1].forEach((n, i) => this.after(i * 0.75, () => { this.sfx('tick'); this.ui.big(n) })); this.after(2.25, () => { sfx.tick(1); this.ui.big('시작'); this.state = 'play'; this.score = this.bonus; this.step = this.st.run(this); this.ui.hud(this) }) }
 
   // ---------- 쏘기 ----------
   fire(p) {
@@ -38,15 +37,14 @@ export class Game {
     if (this.busy > 0) return
     if (this.ammo <= 0) { this.next = this.now + 0.25; this.sfx('dry'); this.ui.empty(); return }
     this.next = this.now + G.gap; this.ammo--; const laser = this.view.w.laser
-    this.sfx(laser ? 'laser' : this.gun); this.view.bang(G.kick); this.ui.kick(G.kick)
-    if (this.state === 'zero') { r.direction.x += this.off.x; r.direction.y += this.off.y; r.direction.normalize() }
+    this.sfx(laser ? 'laser' : this.gun); this.view.bang(laser); this.ui.kick(G.kick)
     if (this.wind && this.range) { r.direction.x += drift(this.wind, this.range) / this.range; r.direction.normalize() }
     this.view.s.updateMatrixWorld(); const mesh = []
     for (const e of this.ents) if (!e.dead && !(e instanceof Zombie && !e.alive)) for (const h of e.hits) { h.userData.ent = e; mesh.push(h) }
     ray.far = 400; const list = ray.intersectObjects([...mesh, ...this.view.w.solids], false), seen = new Set(); let count = 0, end = null, pierce = G.pierce, any = false
     for (const h of list) {
       const e = h.object.userData.ent
-      if (!e) { end = h.point; if (!any) this.fx.puff(h.point, h.object.userData.solid); break }
+      if (!e) { end = h.point; if (!any) this.fx.puff(h.point, h.object.userData.solid, this.view.w.dust); break }
       if (seen.has(e)) continue
       // 머리와 몸이 겹치면 머리, 등에 멘 통도 쳐 준다
       let part = h.object.userData.part; if (e instanceof Zombie) { const all = list.filter((q) => q.object.userData.ent === e && q.distance < h.distance + 0.5).map((q) => q.object.userData.part); part = all.includes('head') ? 'head' : all.includes('barrel') ? 'barrel' : 'body' }
@@ -55,20 +53,26 @@ export class Game {
       if (!(e instanceof Zombie) || pierce-- <= 0) break
     }
     const from = r.origin.clone().addScaledVector(r.direction, 1.4).add(new THREE.Vector3(0.12, -0.2, 0)), to = end || r.origin.clone().addScaledVector(r.direction, 60)
-    this.fx.beam(from, to, laser ? '#4af4ff' : '#ffdf9a', laser ? 0.022 : 0.009, laser ? 0.2 : 0.07)
+    this.fx.beam(from, to, laser ? '#ff3a28' : '#ffd9a0', laser ? 0.008 : 0.004, laser ? 0.16 : 0.05, laser ? 0.9 : 0.35)
     if (this.state === 'zero') {
       const q = new THREE.Vector3(); plane.constant = -this.paper.obj.position.z; if (r.intersectPlane(plane, q)) { this.zero.push([q.x, q.y]); this.ui.shot(this.zero.length) }
       if (this.zero.length >= 3) { this.state = 'adjust'; this.after(0.55, () => this.zeroed()) } return
     }
-    this.shots++; if (any) { this.hits++; this.ui.mark() } else this.combo = 0
+    this.shots++; if (any) { this.hits++; this.ui.mark() } else { this.combo = 0; this.drifted(r) }
     this.ui.hud(this)
   }
   reload() { this.next = this.now + 0.2; if (this.busy > 0 || this.ammo >= this.G.mag) { this.sfx('dry'); return } this.busy = this.G.reload; this.view.box.userData.pop = 1; this.sfx('reload'); this.ui.reloading(this.G.reload) }
 
+  /** 장거리에서 빗나가면 얼마나 밀렸는지 알려 준다 */
+  drifted(r) {
+    const e = this.range && this.ents.find((e) => e.dist && !e.gone); if (!e) return; const k = (e.obj.position.z - r.origin.z) / r.direction.z, x = r.origin.x + r.direction.x * k - e.obj.position.x, y = r.origin.y + r.direction.y * k - (e.obj.position.y + e.arm.position.y + e.mid)
+    if (Math.abs(x) < 9 && Math.abs(y) < 9) this.float(new THREE.Vector3(e.obj.position.x, e.arm.position.y + 1, e.obj.position.z), `${Math.abs(x) > 0.3 ? (x > 0 ? '오른쪽 ' : '왼쪽 ') + Math.abs(x).toFixed(1) + 'm' : ''}${Math.abs(y) > e.r ? (y > 0 ? ' 위로 ' : ' 아래로 ') + Math.abs(y).toFixed(1) + 'm' : ''}`, 'dim')
+  }
+
   // ---------- 점수 ----------
-  gain(base, point, label = '') { this.combo++; this.best = Math.max(this.best, this.combo); const n = worth(base, this.combo); this.score += n; this.float(point, (label ? label + ' ' : '') + '+' + n, n >= 200 ? 'hot' : ''); this.ui.hud(this) }
+  gain(base, point, label = '') { this.combo++; this.best = Math.max(this.best, this.combo); const n = worth(base, this.combo); this.score += n; this.float(point, (label ? label + '  ' : '') + '+' + n, n >= 200 ? 'hot' : ''); this.ui.hud(this) }
   raw(n) { this.score += n; this.ui.hud(this) }
-  oops(n, point, label) { this.combo = 0; this.score = Math.max(0, this.score - n); this.float(point, `${label} -${n}`, 'bad'); this.ui.hud(this) }
+  oops(n, point, label) { this.combo = 0; this.score = Math.max(0, this.score - n); this.float(point, `${label}  -${n}`, 'bad'); this.ui.hud(this) }
   float(point, text, cls = '') { const s = this.view.screen(point.clone().add(new THREE.Vector3(0, 0.35, 0))); if (s.ok) this.ui.float(s.x, s.y, text, cls) }
   shout(a, b = '') { this.ui.shout(a, b) }
   setWind(w) { this.wind = w; this.ui.wind(w) }
@@ -83,17 +87,16 @@ export class Game {
   finish(clear) {
     if (this.state !== 'play') return
     this.state = 'end'; this.step = null; const r = { clear, score: this.score, acc: this.shots ? this.hits / this.shots : 0, kills: this.kills, heads: this.heads, best: this.best, bonus: this.bonus }; r.stars = stars(this.st, r)
-    this.ui.big(clear ? (this.st.mode === 'z' ? '살아남았다!' : '끝!') : '당했어요'); this.sfx(clear ? 'win' : 'lose'); this.after(1.5, () => { this.state = 'over'; this.view.box.visible = false; this.view.scope = false; this.ui.over(r) })
+    this.ui.big(clear ? (this.st.mode === 'z' ? '생존' : '종료') : '전투 불능'); this.sfx(clear ? 'win' : 'lose'); this.after(1.5, () => { this.state = 'over'; this.view.box.visible = false; this.view.scope = false; this.ui.over(r) })
   }
   quit() { this.state = 'off'; this.jobs = []; this.step = null; this.clear(); this.view.box.visible = false; this.view.scope = false }
 
   update(real) {
     this.now += real; this.slow = Math.max(0, this.slow - real); const dt = this.slow ? real * 0.42 : real
     for (const j of this.jobs.slice()) { j[0] -= dt; if (j[0] <= 0) { this.jobs.splice(this.jobs.indexOf(j), 1); j[1]() } }
-    if (this.state === 'adjust' && this.off0) { this.adj = Math.min(1, this.adj + real * 0.8); const k = 1 - this.adj; this.off = { x: this.off0.x * k, y: this.off0.y * k } }
     if (this.busy > 0) { this.busy -= real; if (this.busy <= 0) { this.ammo = this.G.mag; this.ui.hud(this) } }
     // 장전 상자: 총알이 적으면 깜빡이며 부른다
-    const b = this.view.box, low = this.ammo <= this.G.mag * 0.34; b.userData.pop = Math.max(0, (b.userData.pop || 0) - real * 4); b.userData.face.color.setScalar(low ? 0.85 + Math.sin(this.now * 10) * 0.35 : 0.78); b.rotation.z = low ? Math.sin(this.now * 14) * 0.05 : 0; b.children[0].position.y = -0.08 + b.userData.pop * 0.05
+    const b = this.view.box, low = this.ammo <= this.G.mag * 0.34; b.userData.pop = Math.max(0, (b.userData.pop || 0) - real * 4); b.userData.face.color.setScalar(low ? 0.75 + Math.sin(this.now * 9) * 0.45 : 0.6); b.rotation.z = low ? Math.sin(this.now * 18) * 0.025 : 0
     if (this.state === 'play') {
       this.clock += dt; if (this.st.time) { const t = Math.ceil(this.time); this.time -= dt; if (Math.ceil(this.time) !== t) { if (t <= 6 && t > 1) this.sfx('tick'); this.ui.hud(this) } if (this.time <= 0) { this.time = 0; this.finish(true) } }
       this.giftT -= dt; if (this.giftT <= 0 && !this.ents.some((e) => e.gift)) { this.giftT = this.st.mode === 'z' ? rand(11, 16) : rand(16, 22); let k = pick(this.st.gifts); if (this.st.mode === 'z' && this.lives === 1) k = 'life'; this.add(new Gift(this, k)) }
