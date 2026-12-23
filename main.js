@@ -1,13 +1,13 @@
 // 조작, 첫 화면, 점수판. 게임 자체는 game.js가 맡는다.
-import { View } from './scene.js?v=4'
-import { Game } from './game.js?v=4'
-import { Paper, Zombie, PEOPLE } from './actors.js?v=4'
-import { STAGES } from './stages.js?v=4'
-import { GUNS, times } from './rules.js?v=4'
-import { prepare } from './people.js?v=4'
-import { onProgress } from './load.js?v=4'
-import { wake, setSound, ambience } from './sound.js?v=4'
-import { clamp, THREE } from './kit.js?v=4'
+import { View } from './scene.js?v=5'
+import { Game } from './game.js?v=5'
+import { Paper, Zombie, PEOPLE } from './actors.js?v=5'
+import { STAGES } from './stages.js?v=5'
+import { GUNS, times } from './rules.js?v=5'
+import { prepare } from './people.js?v=5'
+import { onProgress } from './load.js?v=5'
+import { wake, setSound, ambience } from './sound.js?v=5'
+import { clamp, THREE } from './kit.js?v=5'
 
 const $ = (id) => document.getElementById(id), B = document.body
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem('zero:' + k)) ?? d } catch { return d } }
@@ -59,14 +59,14 @@ const ui = {
 // ---------- 시작 ----------
 let view, game, demo, rec1 = 0
 try { await Promise.race([Promise.all([...[400, 600, 700].map((w) => document.fonts.load(w + ' 60px "IBM Plex Sans KR"', '장전사격화기엄금'))]), new Promise((r) => setTimeout(r, 2500))]) } catch {}
-try { view = await View.open($('stage')) } catch (e) { $('fail').hidden = false; throw e }
+try { view = await View.open($('stage')) } catch (e) { const gl = document.createElement('canvas').getContext('webgl2'); if (gl) $('fail').textContent = '화면을 받지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요.'; $('fail').hidden = false; throw e }
 game = new Game(view, ui)
 
 onProgress.f = (k) => { $('load').querySelector('b').style.width = Math.max(4, k * 100) + '%' }
 function list() {
   for (const m of ['t', 'z']) $('tab-' + m).setAttribute('aria-selected', m === mode)
   $('list').setAttribute('aria-labelledby', 'tab-' + mode)
-  $('list').innerHTML = STAGES.filter((s) => s.mode === mode).map((s) => { const r = rec[s.id]; return `<button class="card" data-id="${s.id}"><img src="docs/${s.id}.jpg?v=4" alt="" loading="lazy">${r ? `<span><em class="bars">${BARS(r.stars)}</em>${r.score.toLocaleString()}</span>` : ''}<div><b>${s.name}</b><small>${s.about}</small></div></button>` }).join('')
+  $('list').innerHTML = STAGES.filter((s) => s.mode === mode).map((s) => { const r = rec[s.id]; return `<button class="card" data-id="${s.id}"><img src="docs/${s.id}.jpg?v=5" alt="" loading="lazy">${r ? `<span><em class="bars">${BARS(r.stars)}</em>${r.score.toLocaleString()}</span>` : ''}<div><b>${s.name}</b><small>${s.about}</small></div></button>` }).join('')
 }
 /** 첫 화면 뒤에서는 표적(또는 비틀거리는 좀비)을 천천히 훑는다 */
 async function home() {
