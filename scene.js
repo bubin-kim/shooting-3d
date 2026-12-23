@@ -1,7 +1,7 @@
 // 화면 그리기: 넓은 화면을 그리고, 그 위에 조준경 안쪽만 확대해서 한 번 더 그린다.
-import { THREE, canvas, basic, clamp, lerp, rand, plane, dispose } from './kit.js?v=2'
-import { build } from './worlds.js?v=2'
-import { reloadBox } from './actors.js?v=2'
+import { THREE, canvas, basic, clamp, lerp, rand, plane, dispose } from './kit.js?v=3'
+import { build } from './worlds.js?v=3'
+import { reloadBox } from './actors.js?v=3'
 
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
 const LENS = 430, CW = 1400, CH = 2700
@@ -106,10 +106,14 @@ export class View {
     this.fire.material.opacity *= Math.exp(-dt * 26); this.flash.intensity *= Math.exp(-dt * 24); this.fx.update(dt); this.w?.update?.(this.t)
     if (this.w?.torch) { const d = this.cast(this.p).ray.direction; this.torch.target.position.copy(this.cam.position).addScaledVector(d, 12); this.torch.target.updateMatrixWorld() }
   }
-  /** 느린 기기에서는 선명도를 한 단계씩 낮춘다 */
+  /** 느린 기기에서는 선명도를 한 단계씩 낮춘다. 낮춰도 빨라지지 않으면(브라우저가 30장으로 막은 때 등) 되돌리고 그만둔다 */
   pace(ms) {
-    this.ms = lerp(this.ms || 16, ms, 0.04); if (this.ms < 27 || this.t < (this.nextPace || 3) || this.dpr <= 0.8) return
-    this.nextPace = this.t + 3; this.ms = 16; if (this.dpr > 0.8) { this.dpr = Math.max(0.8, this.dpr * 0.78); this.r.setPixelRatio(this.dpr); this.resize() }
+    if (this.paceOff) return
+    this.ms = lerp(this.ms || 16, ms, 0.04); if (this.t < (this.nextPace || 4)) return
+    const set = (d) => { this.dpr = d; this.r.setPixelRatio(d); this.resize(); this.nextPace = this.t + 4 }
+    if (this.was) { const [d, m] = this.was; this.was = null; if (this.ms > m * 0.85) { set(d); this.paceOff = true; return } }
+    if (this.ms < 27 || this.dpr <= 0.8) return
+    this.was = [this.dpr, this.ms]; set(Math.max(0.8, this.dpr * 0.75))
   }
   render() {
     const { r, s, cam, zcam, W, H, p, R } = this, M = this.zoom
