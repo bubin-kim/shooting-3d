@@ -12,7 +12,7 @@ with sync_playwright() as p:
     only = sys.argv[1].split(',') if len(sys.argv) > 1 else T
     for i, t in T.items():
         if i not in only: continue
-        u = pg.evaluate("""async([i,t])=>{const slow=i[0]==='z';await sleepless(i,'rifle',{err:slow?60:14,react:slow?2.6:3,until:t});const v=zero.view;v.scope=false;v.box.visible=false;
+        u = pg.evaluate("""async([i,t])=>{const slow=i[0]==='z';await sleepless(i+'-2','rifle',{err:slow?60:14,react:slow?2.6:3,until:t});const v=zero.view;v.scope=false;v.box.visible=false;
           const f=v.cam.fov;v.cam.fov=i==='t9'?26:f*(slow?.62:i==='t3'?.5:.8);v.cam.updateProjectionMatrix();v.render();const d=v.r.domElement.toDataURL('image/jpeg',.95);v.cam.fov=f;v.cam.updateProjectionMatrix();return d}""", [i, t])
         Image.open(io.BytesIO(base64.b64decode(u.split(',')[1]))).convert('RGB').resize((480, 360), Image.LANCZOS).save(f'docs/{i}.jpg', quality=82)
     b.close()

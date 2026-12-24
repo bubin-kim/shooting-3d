@@ -1,10 +1,10 @@
 // 맞힐 수 있는 것들: 표적, 좀비, 선물, 장전 상자.
 // 모두 { obj, hits, update(dt), hit(맞은 정보) } 꼴이고, dead가 참이면 치운다.
-import { THREE, canvas, std, basic, box, cyl, ball, cap, plane, put, group, hitbox, rand, pick, clamp, FONT } from './kit.js?v=6'
-import { inside, ring, RING, CHEST, HEAD, hurt, ZOMBIE_HP } from './rules.js?v=6'
-import { wood, stone, painted, texture } from './worlds.js?v=6'
-import { tex } from './load.js?v=6'
-import { Body, Fall, motion } from './people.js?v=6'
+import { THREE, canvas, std, basic, box, cyl, ball, cap, plane, put, group, hitbox, rand, pick, clamp, FONT } from './kit.js?v=7'
+import { inside, ring, RING, CHEST, HEAD, hurt, ZOMBIE_HP } from './rules.js?v=7'
+import { wood, stone, painted, texture } from './worlds.js?v=7'
+import { tex } from './load.js?v=7'
+import { Body, Fall, motion } from './people.js?v=7'
 
 const HALF = Math.PI / 2, V = (x, y, z) => new THREE.Vector3(x, y, z)
 const cache = {}
@@ -57,12 +57,13 @@ export class Paper {
 const leadMark = (parent, p, r) => put(parent, once('lead' + r, () => new THREE.CircleGeometry(r, 18)), once('leadm', () => std('#4b4d50', 0.5, { metalness: 0.6, transparent: true, opacity: 0.85, polygonOffset: true, polygonOffsetFactor: -4 })), p.x, p.y, p.z + 0.004, { cast: false })
 export class Plate {
   constructor(g, x, y, z, r, o = {}) {
-    Object.assign(this, { g, x, t: 0, fall: 0, o }); const obj = this.obj = group(null, x, 0, z); shade(obj, 0.9, 0.7, 0.4)
+    Object.assign(this, { g, x, t: 0, fall: 0, o }); const top = this.obj = group(null, x, 0, z), obj = this.car = group(top); shade(obj, 0.9, 0.7, 0.4); if (o.move) put(top, box(o.move[0] * 2 + 0.7, 0.03, 0.08), M.steel, 0, 0.016, 0.02) // 움직이는 철판은 레일 위에 선다
     put(obj, box(0.06, y - r * 0.8, 0.05), M.dark, 0, (y - r * 0.8) / 2, -0.05); put(obj, box(0.55, 0.025, 0.42), M.dark, 0, 0.013, 0); put(obj, box(0.12, 0.05, 0.09), M.steel, 0, y - r * 0.92, -0.04)
     this.hinge = group(obj, 0, y - r * 0.9, 0); const m = put(this.hinge, o.square ? box(r * 1.8, r * 2.3, 0.02) : cyl(r, r, 0.02, 48).rotateX(HALF), painted(o.stop ? '#b3261c' : '#e6e4dc', 0.6, 0.6, 0.2), 0, r * 0.9, 0); m.userData.part = 'steel'; this.hits = [m]
   }
   hit(h) { if (this.down) return false; const ok = this.o.onHit(this, h); leadMark(this.hinge, this.hinge.worldToLocal(h.point.clone()), 0.022); if (ok) { this.down = true; this.g.sfx('ding'); this.g.fx.spark(h.point) } return true }
-  update(dt) { if (this.down) { this.v = (this.v || 0) + dt * 14; this.fall = Math.min(1, this.fall + this.v * dt * 3); this.hinge.rotation.x = -this.fall * 1.52 } if (this.gone) this.dead = true }
+  update(dt) { this.t += dt; if (this.o.move && !this.down) this.car.position.x = Math.sin(this.t * this.o.move[1]) * this.o.move[0]; if (this.o.life) { if (!this.down && this.t > this.o.life) this.down = true; if (this.down && (this.out = (this.out || 0) + dt) > 0.7) this.dead = true }
+    if (this.down) { this.v = (this.v || 0) + dt * 14; this.fall = Math.min(1, this.fall + this.v * dt * 3); this.hinge.rotation.x = -this.fall * 1.52 } if (this.gone) this.dead = true }
 }
 export class Gong {
   constructor(g, x, y, z, r, o) {
@@ -118,13 +119,13 @@ const FAIR = {
   star: ['#c9952a', (s) => { for (let i = 0; i < 10; i++) { const r = i % 2 ? 0.42 : 1, a = i * Math.PI / 5; s[i ? 'lineTo' : 'moveTo'](Math.sin(a) * r, Math.cos(a) * r) } s.closePath() }, 0.42, 0.42, 300],
 }
 export class Slider {
-  constructor(g, kind, y, z, v, x0) {
-    const [col, draw, w, h, p] = FAIR[kind]; Object.assign(this, { g, kind, v, y, pts: p, t: rand(9), fall: 0 }); this.obj = group(null, x0, y, z); this.p = group(this.obj)
+  constructor(g, kind, y, z, v, x0, o = {}) {
+    const [col, draw, w, h, p] = FAIR[kind]; Object.assign(this, { g, kind, v, y, pts: p, t: rand(9), fall: 0, hop: o.hop ?? 0.12, weave: o.weave ? Math.abs(v) * 1.25 : 0 }); this.obj = group(null, x0, y, z); this.p = group(this.obj)
     const m = once('tinm' + kind, () => { const k = painted(col, 1, 1, kind === 'star' ? 0.75 : 0.25); return k }), k = put(this.p, tin(kind, col, draw, w, h), m); if (v < 0) this.p.scale.x = -1
     put(this.p, new THREE.CircleGeometry(0.075, 28), once('dotr', () => painted('#a3281e', 0.3, 0.3, 0.2)), 0, h * 0.36, 0.018, { cast: false }); put(this.p, new THREE.CircleGeometry(0.036, 24), once('dotw', () => painted('#e6e0d0', 0.3, 0.3, 0.2)), 0, h * 0.36, 0.02, { cast: false }); if (kind === 'duck') put(this.p, new THREE.CircleGeometry(0.014, 12), M.black, 0.145, h * 0.8, 0.018, { cast: false }); k.userData.part = kind; this.hits = [k]
   }
   hit(h) { if (this.down) return false; this.down = true; this.g.sfx(this.kind === 'star' ? 'gift' : 'ding'); this.g.fx.spark(h.point, this.kind === 'star' ? 26 : 10); this.g.gain(this.pts, h.point); return true }
-  update(dt) { this.t += dt; this.obj.position.x += this.v * dt; this.obj.position.y = this.y + (this.kind === 'rabbit' ? Math.abs(Math.sin(this.t * 3.6)) * 0.12 : Math.sin(this.t * 2.6) * 0.02); if (this.down) { this.fall += dt * 9; this.p.rotation.x = -Math.min(HALF, this.fall) } if (Math.abs(this.obj.position.x) > 4.15) this.dead = true }
+  update(dt) { this.t += dt; this.obj.position.x += (this.v + Math.cos(this.t * 2.6) * this.weave) * dt; this.obj.position.y = this.y + (this.kind === 'rabbit' ? Math.abs(Math.sin(this.t * 3.6)) * this.hop : Math.sin(this.t * 2.6) * 0.02); if (this.down) { this.fall += dt * 9; this.p.rotation.x = -Math.min(HALF, this.fall) } if (this.obj.position.x * Math.sign(this.v) > 4.15) this.dead = true }
 }
 export class Bottle {
   constructor(g, x, y, z) { this.g = g; this.t = 0; const obj = this.obj = group(null, x, y, z), i = (Math.random() * 3) | 0, c = ['#2c5a34', '#5a3216', '#a9c0b8'][i]; put(obj, once('bot', () => new THREE.LatheGeometry([[0, 0.004], [0.032, 0], [0.036, 0.006], [0.037, 0.15], [0.033, 0.175], [0.0155, 0.21], [0.014, 0.262], [0.0165, 0.264], [0.0165, 0.276], [0.013, 0.278], [0.012, 0.21]].map((p) => new THREE.Vector2(p[0] * 2, p[1] * 2)), 36)), once('botm' + i, () => std(c, 0.06, { transparent: true, opacity: i === 2 ? 0.45 : 0.78, side: 2 }))); put(obj, once('lab', () => cyl(0.0755, 0.0755, 0.13, 36, true)), once('labm' + i, () => std('#fff', 0.85, { map: canvas(256, 64, (k) => { k.fillStyle = '#d9cfb8'; k.fillRect(0, 0, 256, 64); k.fillStyle = ['#7a2018', '#2c4a2c', '#23344e'][i]; k.fillRect(0, 7, 256, 4); k.fillRect(0, 53, 256, 4); k.font = '700 24px Georgia'; k.textAlign = 'center'; for (const x of [64, 192]) k.fillText(['LAGER', 'STOUT', 'SODA'][i], x, 40) }) })), 0, 0.17, 0); this.c = c; this.hits = [hitbox(obj, cyl(0.1, 0.1, 0.58, 10), 'bottle', 0, 0.28, 0)] }
@@ -134,17 +135,18 @@ export class Bottle {
 
 // ---------- 전자 표적: 불이 켜지는 철제 원판 ----------
 export class Disc {
-  constructor(g, x, y, z, kind, life) {
-    Object.assign(this, { g, kind, life, t: 0 }); const c = this.c = { go: '#3dff8a', no: '#ff2f22', gold: '#ffb02a' }[kind], obj = this.obj = group(null, x, y, z), r = this.r = kind === 'gold' ? 0.2 : 0.32; obj.lookAt(0, 1.6, 0)
+  constructor(g, x, y, z, kind, life, o = {}) {
+    Object.assign(this, { g, kind, life, t: 0, x, move: o.move || 0 }); const c = this.c = { go: '#3dff8a', no: '#ff2f22', gold: '#ffb02a' }[kind], obj = this.obj = group(null, x, y, z), r = this.r = kind === 'gold' ? 0.2 : 0.32; obj.lookAt(0, 1.6, 0)
     put(obj, cyl(r + 0.075, r + 0.085, 0.07, 48).rotateX(HALF), once('rub', () => std('#17181a', 0.75)), 0, 0, -0.045); const f = put(obj, cyl(r, r, 0.02, 48).rotateX(HALF), once('dface', () => painted('#3a3d41', 0.6, 0.6, 0.6)), 0, 0, -0.012); f.userData.part = kind
     this.m = basic(c, { toneMapped: false }); put(obj, new THREE.TorusGeometry(r + 0.03, 0.012, 10, 64), this.m, 0, 0, -0.005, { cast: false }); for (let i = 0; i < 8; i++) put(obj, once('screw', () => cyl(0.009, 0.009, 0.01, 6).rotateX(HALF)), M.steel, Math.cos(i * 0.785 + 0.39) * (r + 0.062), Math.sin(i * 0.785 + 0.39) * (r + 0.062), -0.008, { cast: false })
     if (kind === 'no') for (const s of [-1, 1]) put(obj, box(r * 1.15, 0.035, 0.004), this.m, 0, 0, 0.003, { rz: s * 0.785, cast: false }); else put(obj, new THREE.CircleGeometry(r * 0.16, 28), this.m, 0, 0, 0.003, { cast: false })
     this.glow = put(obj, plane(r * 4.6, r * 4.6), basic(c, { map: once('glowt', () => { const t = canvas(128, 128, (k) => { const q = k.createRadialGradient(64, 64, 10, 64, 64, 64); q.addColorStop(0, 'rgba(255,255,255,.55)'); q.addColorStop(0.45, 'rgba(255,255,255,.28)'); q.addColorStop(1, 'rgba(255,255,255,0)'); k.fillStyle = q; k.fillRect(0, 0, 128, 128) }); return t }), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.55, toneMapped: false }), 0, 0, 0.02, { cast: false, recv: false })
-    // 매달아 둔 쇠줄
-    const up = put(obj, cyl(0.006, 0.006, 6, 5), M.steel, 0, 3 + r, -0.05, { cast: false }); up.userData.up = 1; this.hits = [f]
+    // 야외에서는 삼각 받침 위에, 실내에서는 쇠줄에 매달아 둔다
+    if (o.stand) { put(obj, cyl(0.022, 0.022, y - r, 12), M.dark, 0, -(y + r) / 2, -0.06); for (let i = 0; i < 3; i++) put(obj, cyl(0.014, 0.014, 0.55, 8).translate(0, -0.27, 0), M.dark, 0, -y + 0.42, -0.06, { rx: Math.cos(i * 2.09) * 0.7, rz: Math.sin(i * 2.09) * 0.7 }); shade(obj, 0.9, 0.7, 0.35).position.y = -y + 0.01 }
+    else { const up = put(obj, cyl(0.006, 0.006, 6, 5), M.steel, 0, 3 + r, -0.05, { cast: false }); up.userData.up = 1 } this.hits = [f]
   }
   hit(h) { this.dead = true; this.g.fx.spark(h.point, 18); if (this.kind === 'no') { this.g.sfx('bad'); this.g.oops(150, h.point, '빨간불') } else { this.g.sfx('ding'); const fast = 1 - this.t / this.life; this.g.gain((this.kind === 'gold' ? 250 : 60) + Math.round(fast * 8) * 10, h.point) } return true }
-  update(dt) { this.t += dt; const left = 1 - this.t / this.life, k = this.t < 0.1 ? this.t * 10 : left < 0.25 ? (Math.sin(this.t * 34) > 0 ? 1 : 0.35) : 1; this.m.color.set(this.c).multiplyScalar(k); this.glow.material.opacity = 0.55 * k; if (this.t > this.life) { this.dead = true; if (this.kind !== 'no') this.g.combo = 0 } }
+  update(dt) { this.t += dt; if (this.move) this.obj.position.x = this.x + Math.sin(this.t * 2.6 + this.x) * this.move; const left = 1 - this.t / this.life, k = this.t < 0.1 ? this.t * 10 : left < 0.25 ? (Math.sin(this.t * 34) > 0 ? 1 : 0.35) : 1; this.m.color.set(this.c).multiplyScalar(k); this.glow.material.opacity = 0.55 * k; if (this.t > this.life) { this.dead = true; if (this.kind !== 'no') this.g.combo = 0 } }
 }
 
 // ---------- 카드 ----------
@@ -152,12 +154,15 @@ const SUIT = [['별', '#9a7414', (c) => { for (let i = 0; i < 10; i++) c.lineTo(
 export const SUITS = SUIT
 export class Card {
   constructor(g, x, y, z, suit, o) {
-    Object.assign(this, { g, suit, o, up: 1, want: 1, t: 0 }); const obj = this.obj = group(null, x, y, z), s = o.size, e = once('cardedge', () => std('#cfc8b8', 0.9))
+    Object.assign(this, { g, suit, o, up: 1, want: 1, t: 0, home: [x, y], z, mv: 1 }); const obj = this.obj = group(null, x, y, z), s = o.size, e = once('cardedge', () => std('#cfc8b8', 0.9))
     const side = (i) => once('face' + i, () => std('#fff', 0.88, { map: canvas(512, 512, (c, w) => { const [, col, f] = i >= 0 ? SUIT[i] : []; c.fillStyle = i >= 0 ? '#e6e2d6' : '#b69a72'; c.fillRect(0, 0, w, w); c.globalAlpha = 0.09; for (let k = 0; k < 1500; k++) { c.fillStyle = k % 2 ? '#fff' : '#3a2a18'; c.fillRect((k * 397) % w, (k * 811) % w, 2 + k % 4, 1 + k % 2) } c.globalAlpha = 0.93; if (i >= 0) { c.strokeStyle = '#2a2a2a'; c.lineWidth = 3; c.strokeRect(22, 22, w - 44, w - 44); c.translate(66, 66); c.scale(3.8, 3.8); c.fillStyle = col; c.beginPath(); f(c); c.fill() } else { c.strokeStyle = '#2a211a'; for (const r of [60, 110, 160, 210]) { c.lineWidth = 3; c.beginPath(); c.arc(w / 2, w / 2, r, 0, 7); c.stroke() } c.fillStyle = '#2a211a'; c.beginPath(); c.arc(w / 2, w / 2, 16, 0, 7); c.fill(); c.fillRect(w / 2 - 1.5, 20, 3, w - 40); c.fillRect(20, w / 2 - 1.5, w - 40, 3) } }) }))
     this.m = put(obj, box(s, s, 0.012), [e, e, e, e, side(suit), side(-1)]); this.m.userData.part = 'card'; put(obj, cyl(0.02, 0.02, 0.02, 14).rotateX(HALF), once('pin', () => std('#9c2a20', 0.3)), 0, s * 0.45, 0.016, { cast: false }); this.hits = [this.m]
   }
+  /** 다른 자리로 천천히 옮겨 간다 */
+  go(to) { this.from = this.home; this.home = to; this.mv = 0; this.side = this.from[0] + this.from[1] * 0.1 < to[0] + to[1] * 0.1 ? 1 : 2 }
   hit(h) { if (this.want || this.done) return false; this.g.sfx('flip'); this.o.onFlip(this, h); return true }
-  update(dt) { this.t += dt; this.up += clamp(this.want - this.up, -dt * 4, dt * 4); this.m.rotation.y = (1 - this.up) * Math.PI; this.m.position.z = 0.02 + Math.sin(this.up * Math.PI) * 0.45; if (this.done) { this.done += dt; if (this.done > 1.2) { this.v = (this.v || 0) + dt * 9; this.obj.position.y -= this.v * dt; this.obj.rotation.x += dt * 3 } if (this.obj.position.y < 0) this.dead = true } }
+  update(dt) { this.t += dt; if (this.mv < 1) { this.mv = Math.min(1, this.mv + dt * 1.5); const k = this.mv * this.mv * (3 - 2 * this.mv), a = this.from, b = this.home; this.obj.position.set(a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, this.z + Math.sin(this.mv * Math.PI) * 0.35 * this.side) }
+    this.up += clamp(this.want - this.up, -dt * 4, dt * 4); this.m.rotation.y = (1 - this.up) * Math.PI; this.m.position.z = 0.02 + Math.sin(this.up * Math.PI) * 0.45; if (this.done) { this.done += dt; if (this.done > 1.2) { this.v = (this.v || 0) + dt * 9; this.obj.position.y -= this.v * dt; this.obj.rotation.x += dt * 3 } if (this.obj.position.y < 0) this.dead = true } }
 }
 
 // ---------- 사진 표적: 강도와 시민 ----------
@@ -222,7 +227,7 @@ export const PEOPLE = [...new Set(Object.values(KIND).flatMap((k) => k.who))]
 export class Zombie {
   constructor(g, kind, x, z, o = {}) {
     const K = KIND[kind], s = (K.s || 1) * (o.s || rand(0.97, 1.05))
-    Object.assign(this, { g, kind, K, s, hp: K.hp || ZOMBIE_HP, max: K.hp || ZOMBIE_HP, t: rand(9), slowed: 0, die: 0, v: rand(...K.v) * (o.speed || 1), tx: x * 0.22, rise: o.rise ? 0 : 1, zig: kind === 'run' ? rand(0.4, 0.9) : 0, reach: rand(0.35, 1), side: pick([-1, 1]), nod: rand(-0.15, 0.2), tilt: rand(-0.3, 0.3) })
+    Object.assign(this, { g, kind, K, s, hp: o.hp || K.hp || ZOMBIE_HP, max: o.hp || K.hp || ZOMBIE_HP, t: rand(9), slowed: 0, die: 0, v: rand(...K.v) * (o.speed || 1), tx: x * 0.22, rise: o.rise ? 0 : 1, zig: kind === 'run' ? rand(0.4, 0.9) : 0, reach: rand(0.35, 1), side: pick([-1, 1]), nod: rand(-0.15, 0.2), tilt: rand(-0.3, 0.3) })
     const b = this.b = new Body(o.who || pick(K.who)), obj = this.obj = b.obj; obj.position.set(x, 0, z); obj.scale.set(s * (K.wide || 1), s, s * (K.wide || 1)); const m = b.play(pick(K.clip)); this.pace = m.speed * s; this.act = b.act
     if (kind === 'crawl') { b.root.rotation.x = 1.44; b.root.position.y = 0.03 }
     this.blob = shade(obj, kind === 'crawl' ? 1.1 : 0.95, kind === 'crawl' ? 1.9 : 0.8, 0.5)

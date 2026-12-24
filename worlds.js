@@ -1,7 +1,7 @@
 // 스테이지 배경. 카메라가 한자리에 고정돼 있어서 실제 장소의 360도 사진을 그대로 무대로 쓴다.
 // 카메라는 (0, 1.6, 0)에서 -z쪽을 본다. 사진: Poly Haven (CC0)
-import { THREE, canvas, std, basic, box, cyl, ball, plane, put, many, group, sign, rng, FONT } from './kit.js?v=6'
-import { tex, hdr } from './load.js?v=6'
+import { THREE, canvas, std, basic, box, cyl, ball, plane, put, many, group, sign, rng, FONT } from './kit.js?v=7'
+import { tex, hdr } from './load.js?v=7'
 
 const HALF = Math.PI / 2, LON = 54, UP = 60, DN = 52 // 사진을 잘라 둔 범위(도)
 const T = {} // 불러온 질감
@@ -40,6 +40,9 @@ function mist(g, n, color, opacity, zs, h = 0.5) {
 const post = (g, x, z, text) => { put(g, box(0.09, 1, 0.09), wood(0.2, 0.5), x, 0.5, z); const m = std('#fff', 0.8, { map: canvas(256, 160, (c, w, h) => { c.fillStyle = '#e4e2da'; c.fillRect(0, 0, w, h); c.globalAlpha = 0.18; c.drawImage(T.wood.image, 0, 0, w, h); c.globalAlpha = 1; c.fillStyle = '#17181a'; c.font = `600 104px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(text, w / 2, h / 2 + 5) }) }); put(g, box(0.62, 0.39, 0.03), m, x, 0.98, z + 0.06) }
 const barrel = (g, x, z, color, y = 0) => { const m = painted(color, 2, 1, 0.45), o = group(g, x, y, z); solid(put(o, cyl(0.29, 0.29, 0.88, 32), m, 0, 0.44, 0), 'steel'); for (const k of [0.02, 0.3, 0.58, 0.86]) put(o, new THREE.TorusGeometry(0.292, 0.013, 8, 36).rotateX(HALF), m, 0, k, 0); put(o, cyl(0.03, 0.03, 0.02, 12), std('#777', 0.5, { metalness: 0.7 }), 0.15, 0.89, 0.05); return o }
 const crate = (g, x, z, s = [1.1, 0.7, 0.7], ry = 0, y = 0) => { const o = group(g, x, y, z); o.rotation.y = ry; const w = wood(0.9, 0.5), d = wood(0.5, 0.1, '#c9bda8'); solid(put(o, box(s[0], s[1], s[2]), w, 0, s[1] / 2, 0), 'wood'); for (const a of [-1, 1]) { put(o, box(0.09, s[1], 0.03), d, a * (s[0] / 2 - 0.05), s[1] / 2, s[2] / 2 + 0.012); put(o, box(s[0], 0.08, 0.03), d, 0, a > 0 ? s[1] - 0.04 : 0.04, s[2] / 2 + 0.014) } return o }
+
+/** 믹스 모드: 과일이 튀어나오고 유리병이 놓이는 나무 상자 둘 */
+const stock = (g) => { crate(g, -3.9, -9.9, [1.6, 0.7, 0.7], 0.08); crate(g, 3.9, -9.9, [1.6, 0.7, 0.7], -0.08) }
 
 /**
  * sun: [방향, 높이, 세기, 색], env: 주변 빛 세기, sh: 그림자 진하기, dust: 땅에 맞았을 때 먼지 색,
@@ -91,6 +94,8 @@ const W = {
   } },
   bridge: { sun: [0, 80, 1.1, '#e4ecf5'], env: 1.3, sh: 0.4, dust: '#8d9298', zeroZ: -8.5, gain: 1.5, night: true, wall: 60, side: 2.3, build() {} },
   field: { sun: [-70, 13, 2, '#ffb08c'], env: 1.5, sh: 0.5, dust: '#5a4a30', zeroZ: -9, gain: 1.15, night: true, fill: 1.3, build(g) { return mist(g, 6, '#d8b8a6', 0.09, [-30, -10], 0.3) } },
+  beach: { sun: [87, 22, 2.2, '#ffd2a0'], env: 1.45, fill: 1, sh: 0.4, dust: '#a89a82', zeroZ: -8.5, build(g) { stock(g) } },
+  pit: { sun: [-76, 34, 1.4, '#c3d4ff'], env: 1.6, fill: 1, sh: 0.5, dust: '#5a5d66', zeroZ: -8, gain: 1.45, night: true, build(g) { stock(g); return mist(g, 5, '#8c9cba', 0.08, [-30, -11], 0.3) } },
   road: { sun: [-172, 60, 1.3, '#bcd0ff'], env: 1.5, sh: 0.5, dust: '#5d6166', zeroZ: -8, gain: 1.5, night: true, build(g) { return mist(g, 5, '#93a6c6', 0.09, [-28, -9], 0.3) } },
 }
 /** 무대에 필요한 사진을 미리 받는다 */

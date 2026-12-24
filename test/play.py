@@ -1,21 +1,23 @@
 """자동으로 한 판씩 돌려 보는 시험. 서버를 먼저 띄운다: python3 -m http.server 8123
+스테이지는 t1-2(테마-레벨)처럼 적고, t1이라고만 적으면 세 레벨을 모두 돈다.
 사용법: python3 test/play.py shots 폴더   (스테이지마다 화면 저장)
         python3 test/play.py bot 횟수     (자동 플레이로 점수 분포 확인. 끝에 weak를 붙이면 서툰 실력)"""
 import sys, json
 from playwright.sync_api import sync_playwright
 BOT = r'''
 window.sleepless = async (id, gun, o) => { // o: err(px 오차), react(초), until(초)
-  const { game: g, view: v, aim, THREE } = zero, st = zero.STAGES.find(s => s.id === id)
+  const { game: g, view: v, aim, THREE } = zero, st = zero.STAGES.find(s => s.key === id)
   zero.auto = false; zero.gun = gun; zero.start(st); while (g.state !== 'zero') await new Promise(r => setTimeout(r, 30)); g.skip()
   let cd = 0.6, tgt = null, T = 0; const V = new THREE.Vector3(), dt = 1/40
   const gauss = () => (Math.random() + Math.random() + Math.random() - 1.5) * 1.4
   while (T < (o.until || 200) && g.state !== 'over') {
+    if (g.hold) { zero.step(dt); await new Promise(r => setTimeout(r, 2)); continue }
     T += dt; cd -= dt
     if (g.state === 'play' && cd <= 0) {
       let c = null
       if (g.ammo <= 0 || (g.ammo < 3 && !g.ents.some(e => e.alive && e.obj.position.z > -9))) { if (g.busy <= 0) { const b = v.box.getWorldPosition(V.clone()), s = v.screen(b); aim.x = s.x; aim.y = s.y; zero.step(0.001); v.p.x = s.x; v.p.y = s.y; g.fire(v.p); cd = o.react * 1.1 } }
       else {
-        const es = g.ents.filter(e => !e.dead && !e.down && !e.good && !e.bomb && e.kind !== 'no' && (e.alive ?? true) && !e.off && !(e.o && e.o.stop && g.ents.some(q => q.o && !q.o.stop && q.hinge && !q.down)) && !(e.suit !== undefined && (e.want || e.done)) && !(e.rise < 0.4) && !(e.slot && (e.t < 0.25 || e.t > e.life)))
+        const es = g.ents.filter(e => !e.dead && !e.down && !e.good && !e.bomb && e.kind !== 'no' && (e.alive ?? true) && !e.off && !(e.sink && e.up < 1) && !(e.o && e.o.stop && g.ents.some(q => q.o && !q.o.stop && q.hinge && !q.down)) && !(e.suit !== undefined && (e.want || e.done)) && !(e.rise < 0.4) && !(e.slot && (e.t < 0.25 || e.t > e.life)))
         const pri = e => e.gift ? -20 : e.obj.position.z
         es.sort((a, b) => pri(b) - pri(a)); c = es[0]
         if (c && c.suit !== undefined) { const open = es.length && g.ents.find(q => q.suit !== undefined && q.want && !q.done); const m = open && Math.random() < 0.6 ? es.find(q => q.suit === open.suit && q !== open) : null; c = m || es[(Math.random() * es.length) | 0] }
@@ -42,7 +44,7 @@ def main():
         pg = b.new_page(viewport=size, has_touch=size['width'] < 900, is_mobile=size['width'] < 900)
         pg.on('pageerror', lambda e: print('ERROR', e)); pg.on('console', lambda m: m.type == 'error' and '404' not in m.text and print('CONSOLE', m.text[:400]))
         pg.goto('http://localhost:8123/', wait_until='load'); pg.wait_for_function('window.zero', timeout=120000); pg.evaluate('zero.auto=false'); pg.evaluate(BOT + ';null')
-        ids = ids or pg.evaluate('zero.STAGES.map(s=>s.id)')
+        ids = ids or pg.evaluate('zero.STAGES.map(s=>s.key)'); ids = [k for i in ids for k in ([i] if '-' in i else [f'{i}-{n}' for n in (1, 2, 3)])]
         for i in ids:
             if kind == 'shots':
                 print(i, json.dumps(pg.evaluate("([i,u])=>{return sleepless(i,i.charCodeAt(1)%2?'rifle':'pistol',{err:13,react:.75,until:u,point:true}).then(r=>{zero.view.render();return r})}", [i, float(sys.argv[6]) if len(sys.argv) > 6 else 12])), flush=True)

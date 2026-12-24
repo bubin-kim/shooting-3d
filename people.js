@@ -1,7 +1,7 @@
 // 사람 모델 불러오기와 뼈 다루기. 모델과 움직임: Microsoft Rocketbox (MIT)
 import * as THREE from 'three'
 import { clone } from './vendor/SkeletonUtils.js'
-import { tex, glb, json } from './load.js?v=6'
+import { tex, glb, json } from './load.js?v=7'
 
 const P = 'assets/people/'
 /** 재질 이름 → 사진 */

@@ -35,6 +35,7 @@ export const zeroBonus = (spread) => (spread < 0.04 ? 300 : spread < 0.09 ? 200 
 
 /** 별 0~3개 */
 export function stars(st, r) {
+  if (st.mode === 'x' && !r.clear) return 0
   if (st.mode === 'z') return st.endless ? st.par.filter((p) => r.score >= p).length : !r.clear ? 0 : 1 + (r.acc >= 0.6) + (r.kills > 0 && r.heads / r.kills >= 0.5)
   return st.par.filter((p) => r.score >= p).length
 }
