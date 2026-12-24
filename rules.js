@@ -1,7 +1,7 @@
 // 점수 계산. 화면과 상관없는 규칙만 모아 둔다.
 export const GUNS = {
   pistol: { name: '권총', mag: 12, gap: 0.17, reload: 0.35, zoom: 1.55, r: 0.27, kick: 11, sway: 1.6, pierce: 0, about: '빠른 연사, 넓은 시야', nums: '12발' },
-  rifle: { name: '소총', mag: 8, gap: 0.5, reload: 0.75, zoom: 2.7, r: 0.35, kick: 20, sway: 1, pierce: 2, about: '크게 확대, 좀비 관통', nums: '8발' },
+  rifle: { name: '소총', mag: 8, gap: 0.5, reload: 0.75, zoom: 1.7, r: 0.35, kick: 20, sway: 1, pierce: 2, about: '덜 흔들리고 좀비 관통', nums: '8발' },
 }
 export const MAX_LIFE = 5
 

@@ -1,7 +1,7 @@
 // 스테이지 목록. 테마마다 레벨이 셋이고, run(g, c)가 진행을 맡아 update(dt)를 돌려준다. c는 그 레벨의 설정이다.
-import { rand, pick, lerp, THREE } from './kit.js?v=7'
-import { Paper, Plate, Gong, Clay, Fruit, Slider, Bottle, Disc, Card, Popup, Zombie, Rock, SUITS } from './actors.js?v=7'
-import { SPOTS } from './worlds.js?v=7'
+import { rand, pick, lerp, THREE } from './kit.js?v=8'
+import { Paper, Plate, Gong, Clay, Fruit, Slider, Bottle, Disc, Card, Popup, Zombie, Rock, SUITS } from './actors.js?v=8'
+import { SPOTS } from './worlds.js?v=8'
 
 const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [a[i], a[j]] = [a[j], a[i]] } return a }
 /** 일정 간격으로 부른다. gap은 함수도 된다 */

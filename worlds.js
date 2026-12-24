@@ -1,7 +1,7 @@
 // 스테이지 배경. 카메라가 한자리에 고정돼 있어서 실제 장소의 360도 사진을 그대로 무대로 쓴다.
 // 카메라는 (0, 1.6, 0)에서 -z쪽을 본다. 사진: Poly Haven (CC0)
-import { THREE, canvas, std, basic, box, cyl, ball, plane, put, many, group, sign, rng, FONT } from './kit.js?v=7'
-import { tex, hdr } from './load.js?v=7'
+import { THREE, canvas, std, basic, box, cyl, ball, plane, put, many, group, sign, rng, FONT } from './kit.js?v=8'
+import { tex, hdr } from './load.js?v=8'
 
 const HALF = Math.PI / 2, LON = 54, UP = 60, DN = 52 // 사진을 잘라 둔 범위(도)
 const T = {} // 불러온 질감

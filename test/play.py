@@ -23,7 +23,7 @@ window.sleepless = async (id, gun, o) => { // o: err(px 오차), react(초), unt
         if (c && c.suit !== undefined) { const open = es.length && g.ents.find(q => q.suit !== undefined && q.want && !q.done); const m = open && Math.random() < 0.6 ? es.find(q => q.suit === open.suit && q !== open) : null; c = m || es[(Math.random() * es.length) | 0] }
         if (c) {
           const h = c.b ? (Math.random() < 0.5 ? c.hits[0] : c.hits[1]) : c.hits[0]; h.getWorldPosition(V); if (c.arm && c.head) V.y += 0.5 + 0.6; if (c.p && c.pts) V.y += 0.22
-          const s = v.screen(V), same = tgt === c, k = o.err * (g.G.zoom > 2 ? 0.75 : 1.1) / (v.w.zoom || 1)
+          const s = v.screen(V), same = tgt === c, k = o.err * (g.gun === 'rifle' ? 0.95 : 1.1) / (v.w.zoom || 1)
           let wx = 0; if (g.wind && g.range) { const q = v.screen(V.clone().setX(V.x - g.wind * g.range * g.range * 2e-5 * (0.7 + Math.random() * 0.6))); wx = q.x - s.x }
           aim.x = s.x + gauss() * k + wx; aim.y = s.y + gauss() * k; v.p.x = aim.x; v.p.y = aim.y; tgt = c; g.fire(v.p); cd = same ? Math.max(g.G.gap, o.react * 0.45) : o.react
         }

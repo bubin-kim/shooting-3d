@@ -1,13 +1,13 @@
 // 조작, 첫 화면, 점수판. 게임 자체는 game.js가 맡는다.
-import { View } from './scene.js?v=7'
-import { Game } from './game.js?v=7'
-import { Paper, Zombie, Disc, PEOPLE } from './actors.js?v=7'
-import { STAGES, THEMES, level } from './stages.js?v=7'
-import { GUNS, times } from './rules.js?v=7'
-import { prepare } from './people.js?v=7'
-import { onProgress } from './load.js?v=7'
-import { wake, setSound, ambience } from './sound.js?v=7'
-import { clamp, THREE } from './kit.js?v=7'
+import { View } from './scene.js?v=8'
+import { Game } from './game.js?v=8'
+import { Paper, Zombie, Disc, PEOPLE } from './actors.js?v=8'
+import { STAGES, THEMES, level } from './stages.js?v=8'
+import { GUNS, times } from './rules.js?v=8'
+import { prepare } from './people.js?v=8'
+import { onProgress } from './load.js?v=8'
+import { wake, setSound, ambience } from './sound.js?v=8'
+import { clamp, THREE } from './kit.js?v=8'
 
 const $ = (id) => document.getElementById(id), B = document.body
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem('zero:' + k)) ?? d } catch { return d } }
@@ -79,7 +79,7 @@ onProgress.f = (k) => { $('load').querySelector('b').style.width = Math.max(4, k
 function list() {
   for (const m of MODES) $('tab-' + m).setAttribute('aria-selected', m === mode)
   $('list').setAttribute('aria-labelledby', 'tab-' + mode)
-  $('list').innerHTML = THEMES.filter((s) => s.mode === mode).map((s) => { const n = todo(s); return `<article class="card"><button class="pic" data-id="${s.id}" data-lv="${n}" aria-label="${s.name} 레벨 ${n} 시작"><img src="docs/${s.id}.jpg?v=7" alt="" loading="lazy"><span><b>${s.name}</b><small>${s.about}</small></span></button><div class="lv">${[1, 2, 3].map((k) => `<button data-id="${s.id}" data-lv="${k}" class="${k === n ? 'next' : ''}" aria-label="${s.name} 레벨 ${k}, ${got(s, k) ? GRADE[got(s, k)] : '아직 통과 전'}" title="${s.levels[k - 1].note}">레벨 ${k}<em class="bars" aria-hidden="true">${BARS(got(s, k))}</em></button>`).join('')}</div></article>` }).join('')
+  $('list').innerHTML = THEMES.filter((s) => s.mode === mode).map((s) => { const n = todo(s); return `<article class="card"><button class="pic" data-id="${s.id}" data-lv="${n}" aria-label="${s.name} 레벨 ${n} 시작"><img src="docs/${s.id}.jpg?v=8" alt="" loading="lazy"><span><b>${s.name}</b><small>${s.about}</small></span></button><div class="lv">${[1, 2, 3].map((k) => `<button data-id="${s.id}" data-lv="${k}" class="${k === n ? 'next' : ''}" aria-label="${s.name} 레벨 ${k}, ${got(s, k) ? GRADE[got(s, k)] : '아직 통과 전'}" title="${s.levels[k - 1].note}">레벨 ${k}<em class="bars" aria-hidden="true">${BARS(got(s, k))}</em></button>`).join('')}</div></article>` }).join('')
 }
 /** 이 레벨 다음에 할 판. 마지막 테마의 레벨 3이면 없다 */
 function after(st) { if (st.lv < 3) return level(st.theme, st.lv + 1); const a = THEMES.filter((s) => s.mode === st.mode), t = a[a.indexOf(st.theme) + 1]; return t && level(t, 1) }

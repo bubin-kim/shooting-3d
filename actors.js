@@ -1,10 +1,10 @@
 // 맞힐 수 있는 것들: 표적, 좀비, 선물, 장전 상자.
 // 모두 { obj, hits, update(dt), hit(맞은 정보) } 꼴이고, dead가 참이면 치운다.
-import { THREE, canvas, std, basic, box, cyl, ball, cap, plane, put, group, hitbox, rand, pick, clamp, FONT } from './kit.js?v=7'
-import { inside, ring, RING, CHEST, HEAD, hurt, ZOMBIE_HP } from './rules.js?v=7'
-import { wood, stone, painted, texture } from './worlds.js?v=7'
-import { tex } from './load.js?v=7'
-import { Body, Fall, motion } from './people.js?v=7'
+import { THREE, canvas, std, basic, box, cyl, ball, cap, plane, put, group, hitbox, rand, pick, clamp, FONT } from './kit.js?v=8'
+import { inside, ring, RING, CHEST, HEAD, hurt, ZOMBIE_HP } from './rules.js?v=8'
+import { wood, stone, painted, texture } from './worlds.js?v=8'
+import { tex } from './load.js?v=8'
+import { Body, Fall, motion } from './people.js?v=8'
 
 const HALF = Math.PI / 2, V = (x, y, z) => new THREE.Vector3(x, y, z)
 const cache = {}
